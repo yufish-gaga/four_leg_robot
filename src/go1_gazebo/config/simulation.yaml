@@ -1,0 +1,75 @@
+# 机型、启动、传感器和验收参数；单位为 SI。
+simulator: classic
+# 暂停期间使用墙钟轮询控制器配置，不修改关节位置或施加支撑。
+classic:
+  startup_poll_seconds: 0.05
+  master_host: localhost
+  master_port: 11345
+  # 仅在 X11 主屏显示，屏幕位置由 xrandr 动态读取。
+  gui: {width: 1600, height: 1000, margin: 40, software_rendering: false}
+namespace: go1
+model_name: go1
+world: flat
+spawn_height: 0.38
+fixture_height: 0.8
+# 图形暂停启动时等待相机/录像服务就绪；正常运行仍用 spawner 默认值。
+paused_controller_timeout: 60.0
+position_proportional_gain: 0.1
+imu_rate: 200
+contact_rate: 100
+# Fortress Contact 只发布非空事件，超时视为离地，不能作为连续传感器心跳。
+contact_timeout: 0.03
+# 场景生成器的 terrain_ 实体也属于可承重地面，不把探针或机器人算作地面。
+ground_collision_prefixes: ['ground_plane::', 'terrain_approach::', 'terrain_flat::', 'terrain_ramp::', 'terrain_step_', 'terrain_platform::', 'terrain_transfer::']
+odometry_rate: 100
+foot_friction: 0.6
+joints:
+  FR_hip_joint:
+    initial: 0.0
+  FR_thigh_joint:
+    initial: 0.85
+  FR_calf_joint:
+    initial: -1.7
+  FL_hip_joint:
+    initial: 0.0
+  FL_thigh_joint:
+    initial: 0.85
+  FL_calf_joint:
+    initial: -1.7
+  RR_hip_joint:
+    initial: 0.0
+  RR_thigh_joint:
+    initial: 0.85
+  RR_calf_joint:
+    initial: -1.7
+  RL_hip_joint:
+    initial: 0.0
+  RL_thigh_joint:
+    initial: 0.85
+  RL_calf_joint:
+    initial: -1.7
+legs:
+- FR
+- FL
+- RR
+- RL
+test:
+  step: 0.08
+  trajectory_seconds: 0.4
+  settle_seconds: 0.25
+  joint_tolerance: 0.015
+  cross_joint_tolerance: 0.02
+  timeout_seconds: 20.0
+  drop_seconds: 10.0
+  maximum_penetration: 0.005
+  maximum_height: 0.8
+  minimum_body_height: 0.15
+  maximum_tilt: 0.5
+  minimum_imu_messages: 100
+  minimum_contact_messages: 10
+  limit_margin: 0.03
+  limit_trajectory_seconds: 1.2
+  history_size: 20000
+  maximum_sync_error: 0.002
+  feedback_queue_depth: 256
+self_collision: true

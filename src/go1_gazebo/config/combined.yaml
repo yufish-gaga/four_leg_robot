@@ -1,0 +1,29 @@
+# 阶段九单次连续任务；速度、支撑确认与过渡门限全部集中配置。
+route:
+  # 复用已验证平地速度；坡前、步态交接与终点均按实际制动条件限速。
+  flat_velocity: 0.4
+  platform_velocity: 0.4
+  # 0.24 独立坡面通过但连续任务后续台阶失去支撑，组合采用完整路线验证的 0.16。
+  slope_velocity: 0.16
+  # 与独立六级台阶统一使用已通过的速度，保留完整重心转移和原承重分配。
+  stairs_velocity: 0.032
+  slope_entry_lead: 0.35
+  platform_entry_offset: 0.30
+  switch_from_ramp_end: 0.65
+  switch_to_stair_clearance: 0.60
+  flat_foot_margin: 0.06
+  reference_velocity_epsilon: 0.001
+  stable_velocity: 0.015
+  anchor_alignment_rate: 0.04
+  anchor_alignment_tolerance: 0.002
+  stable_seconds: 1.0
+  transfer_timeout: 12.0
+  goal_brake_distance: 0.03
+test:
+  # 启动请求须覆盖最高路线速度，各区域仍独立限速。
+  velocity: 0.4
+  timeout: 360.0
+  transition_maximum_body_jump: 0.005
+  transition_maximum_foot_jump: 0.000001
+  minimum_region_samples: 5
+  maximum_sample_gap: 0.12

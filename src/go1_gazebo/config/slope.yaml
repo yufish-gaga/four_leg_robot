@@ -1,0 +1,39 @@
+# 阶段七独立参数；未列出的步态值继承 locomotion.yaml，原平地基线不修改。
+walking_overrides:
+  # 采用连续路线的保守档位；保持原到速时间同比例提高加速度。
+  maximum_velocity: 0.16
+  acceleration: 0.12
+  # 临界阻尼近似候选未改善实际动力学，保留原继承值。
+  body_kd: [50.0, 60.0, 100.0]
+  lift_height: 0.04
+  height_rate: 0.04
+  trot: {period: 0.6, duty_factor: 0.75}
+adaptation:
+  # 地形上限不变；机身与地形角度分别约束。
+  maximum_slope_deg: 18.0
+  # 组合路线全程 0.30 rad 门限严于独立坡面；保留原 12 度姿态范围。
+  maximum_body_pitch_deg: 12.0
+  # Unitree State_Trotting 的机身参考前后 5 cm 包络，防止坡中积分超前导致 IK 越界。
+  maximum_position_error: 0.05
+  pitch_rate: 0.25
+  friction_safety_factor: 0.8
+  reset_ground_tolerance: 0.005
+test:
+  # 采用前经过独立坡面验证，仍须进行最终同版本全路线回归。
+  velocity: 0.16
+  brake_distance: 0.05
+  timeout: 140.0
+  minimum_body_clearance: 0.19
+  maximum_height_error: 0.035
+  maximum_pitch_error: 0.10
+  maximum_roll: 0.12
+  maximum_tilt: 0.35
+  maximum_lateral_error: 0.10
+  maximum_speed_rmse: 0.04
+  minimum_swing_clearance: 0.01
+  slip_contact_guard: 0.05
+  slip_minimum_window: 0.06
+  slip_event_distance: 0.015
+  maximum_stance_slip: 0.03
+  maximum_p95_stance_slip: 0.015
+  maximum_slip_fraction: 0.10

@@ -1,0 +1,5 @@
+# Classic 的 /clock 发布率与现有 200 Hz 控制、1 kHz 原生 PD 分离，避免 ROS 时钟挤占传感器回调。
+/**:
+  ros__parameters:
+    use_sim_time: true
+    publish_rate: 200.0

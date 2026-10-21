@@ -1,0 +1,60 @@
+{
+  "repository": "https://github.com/unitreerobotics/unitree_ros",
+  "commit": "5994d4faef0a9cadd3287f8de0199a67eeb2a259",
+  "files": [
+    {
+      "path": "LICENSE",
+      "url": "https://raw.githubusercontent.com/unitreerobotics/unitree_ros/5994d4faef0a9cadd3287f8de0199a67eeb2a259/LICENSE",
+      "git_blob_sha1": "6dfdadaa90baa4f7bea7400d3c4e8b9c784ae37f",
+      "size": 1558
+    },
+    {
+      "path": "urdf/go1.urdf",
+      "url": "https://raw.githubusercontent.com/unitreerobotics/unitree_ros/5994d4faef0a9cadd3287f8de0199a67eeb2a259/robots/go1_description/urdf/go1.urdf",
+      "git_blob_sha1": "62f8c5de1fdd2f2d6ed47d10ecb7497c51a16b28",
+      "size": 62096
+    },
+    {
+      "path": "meshes/calf.dae",
+      "url": "https://raw.githubusercontent.com/unitreerobotics/unitree_ros/5994d4faef0a9cadd3287f8de0199a67eeb2a259/robots/go1_description/meshes/calf.dae",
+      "git_blob_sha1": "a752f24262c2c640636fe77a5d131834edba0353",
+      "size": 2344345
+    },
+    {
+      "path": "meshes/depthCamera.dae",
+      "url": "https://raw.githubusercontent.com/unitreerobotics/unitree_ros/5994d4faef0a9cadd3287f8de0199a67eeb2a259/robots/go1_description/meshes/depthCamera.dae",
+      "git_blob_sha1": "ad00849bb96f9ec45ef0c47ff411a17de21af033",
+      "size": 78670
+    },
+    {
+      "path": "meshes/hip.dae",
+      "url": "https://raw.githubusercontent.com/unitreerobotics/unitree_ros/5994d4faef0a9cadd3287f8de0199a67eeb2a259/robots/go1_description/meshes/hip.dae",
+      "git_blob_sha1": "d1e0214402835fe9fc27144c59066be0b3ff2d5d",
+      "size": 2436525
+    },
+    {
+      "path": "meshes/thigh.dae",
+      "url": "https://raw.githubusercontent.com/unitreerobotics/unitree_ros/5994d4faef0a9cadd3287f8de0199a67eeb2a259/robots/go1_description/meshes/thigh.dae",
+      "git_blob_sha1": "5cfc422919e865be071a8a6531fbec23188d57f4",
+      "size": 1250695
+    },
+    {
+      "path": "meshes/thigh_mirror.dae",
+      "url": "https://raw.githubusercontent.com/unitreerobotics/unitree_ros/5994d4faef0a9cadd3287f8de0199a67eeb2a259/robots/go1_description/meshes/thigh_mirror.dae",
+      "git_blob_sha1": "4367de0faab158734b06fa6b480fb39970b0facd",
+      "size": 1538494
+    },
+    {
+      "path": "meshes/trunk.dae",
+      "url": "https://raw.githubusercontent.com/unitreerobotics/unitree_ros/5994d4faef0a9cadd3287f8de0199a67eeb2a259/robots/go1_description/meshes/trunk.dae",
+      "git_blob_sha1": "848b762234aab6acec7f657f64ce30a6da95fd16",
+      "size": 64274993
+    },
+    {
+      "path": "meshes/ultraSound.dae",
+      "url": "https://raw.githubusercontent.com/unitreerobotics/unitree_ros/5994d4faef0a9cadd3287f8de0199a67eeb2a259/robots/go1_description/meshes/ultraSound.dae",
+      "git_blob_sha1": "889770260ec929296643ecfc832f21649160fcd2",
+      "size": 281841
+    }
+  ]
+}

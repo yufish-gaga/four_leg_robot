@@ -1,0 +1,22 @@
+# 阶段 3 悬挂单腿验收参数；长度 m、角度 rad、时间 s。
+lift_height: 0.04
+stride: 0.06
+lateral_shift: 0.01
+phase_seconds: [0.6, 0.8, 0.6, 0.8]
+cycles: 2
+sample_period: 0.01
+start_delay: 0.5
+maximum_jacobian_condition: 1000.0
+maximum_joint_step: 0.05
+maximum_tracking_error: 0.008
+maximum_tracking_rmse: 0.004
+maximum_fk_pose_error: 0.001
+maximum_other_foot_error: 0.001
+maximum_sample_gap: 0.03
+maximum_joint_pose_time_error: 0.002
+minimum_samples: 300
+server_timeout: 20.0
+completion_timeout: 10.0
+random_seed: 20261019
+random_configurations_per_leg: 250
+roundtrip_tolerance: 0.000000001

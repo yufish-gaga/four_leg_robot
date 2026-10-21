@@ -1,0 +1,61 @@
+# 已知正向台阶的独立爬行参数，保持原平地和斜坡配置。
+walking_overrides:
+  # 0.032 已通过完整六级与 18 度组合复验，保留原摆腿时长和支撑保护。
+  maximum_velocity: 0.032
+  acceleration: 0.04
+  height_rate: 0.035
+  # 连续推进后缩短重心等待，保留完整摆腿和落脚停留。
+  crawl: {step_seconds: 1.52, transfer_seconds: 0.52, swing_seconds: 0.75}
+planning:
+  friction_safety_factor: 0.8
+  maximum_step_height: 0.03
+  # 仅扩展重复阶数，每级高度、可达落点及支撑保护保持原值。
+  maximum_step_count: 6
+  foothold_tracking_margin: 0.01
+  maximum_stride: 0.22
+  swing_clearance: 0.045
+  lift_fraction: 0.3
+  advance_fraction: 0.4
+  # 起脚要求持续稳定，并检查短时重心运动方向，避免刚越过静态边界就抬腿。
+  support_margin: 0.015
+  # 纵向连续走廊改用横移满足约束，减少不必要的横摆；起脚安全门限保持原值。
+  target_margin: 0.025
+  # 纯横移需求过大时改用二维支撑调整，为实际机身跟踪误差保留路线余量。
+  maximum_lateral_shift: 0.075
+  support_stable_seconds: 0.05
+  balance_horizon: 0.15
+  shift_rate: 0.08
+  # 平滑重心速度并重叠四足阶段，保留起脚余量和原摆腿时长。
+  shift_acceleration: 0.4
+  shift_filter_seconds: 0.12
+  landing_stable_seconds: 0.08
+  # 落脚连续支撑期间，平滑恢复支撑腿的机身位置约束。
+  landing_blend_seconds: 0.20
+  # 接触瞬间高于踏面的足端参考只向下收敛，保持四足确认与原落脚超时。
+  settling_descent_rate: 0.02
+  transfer_timeout: 5.0
+  contact_guard: 0.12
+  touchdown_fraction: 0.75
+  touchdown_tolerance: 0.025
+  contact_height_tolerance: 0.012
+  touchdown_timeout: 0.4
+  search_depth: 0.012
+  support_loss_timeout: 0.15
+  pitch_rate: 0.2
+  maximum_pitch: 0.25
+  reset_ground_tolerance: 0.005
+test:
+  # 与最终候选速度一致，完整路线及停稳仍按原门限验收。
+  velocity: 0.032
+  brake_distance: 0.03
+  timeout: 230.0
+  minimum_body_clearance: 0.19
+  maximum_tilt: 0.30
+  maximum_roll: 0.12
+  maximum_height_error: 0.035
+  maximum_lateral_error: 0.12
+  minimum_riser_clearance: 0.015
+  minimum_lift_margin: 0.011
+  minimum_swing_margin: 0.0
+  maximum_landing_error: 0.025
+  minimum_edge_clearance: 0.04

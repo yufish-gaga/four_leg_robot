@@ -1,0 +1,26 @@
+# 构建、测试输出和可按上游清单重新下载的大型网格不进入版本控制。
+/build/
+/install/
+/log/
+/docs/
+__pycache__/
+.pytest_cache/
+*.pyc
+/src/go1_description/meshes/*.dae
+/src/go1_description/meshes/*.download
+/stage3_results/
+# 阶段 4 默认输出可重跑；正式验收证据另存 docs/logs。
+/stage4_results/
+# 阶段 5 正式证据存 docs/logs，默认本地重跑结果不纳入源码。
+/stage5_results/
+# 阶段 6 参数化场景与记录的默认临时输出；正式证据存 docs/logs。
+/stage6_results/
+# 阶段七默认临时输出；正式重复测试存 docs/logs/stage7。
+/stage7_results/
+# 阶段八默认临时输出，正式单阶与连续台阶证据存 docs/logs/stage8。
+/stage8_results/
+# 阶段九默认组合任务输出；正式证据存 docs/logs/stage9。
+/stage9_results/
+# 阶段十可复现临时输出与本地压缩交付件；正式记录存 docs/logs/stage10。
+/stage10_results/
+/delivery/

@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!-- 官方 Go1 资产的 ROS 2 数据包；许可证沿用上游 BSD。 -->
+<package format="3">
+  <name>go1_description</name><version>0.1.0</version>
+  <description>Pinned official Unitree Go1 model and meshes.</description>
+  <maintainer email="maintainer@example.org">Go1 simulation maintainers</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

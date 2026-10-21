@@ -1,0 +1,52 @@
+# 行走摆腿需要快速卸载支撑力矩；最终输出仍严格限于 [18,18,25] Nm。
+# 原生 1 kHz PD；三个关节参数按四腿映射重复，边界与官方 URDF 由测试交叉核对。
+/**:
+  ros__parameters:
+    use_sim_time: true
+/**/controller_manager:
+  ros__parameters:
+    update_rate: 1000
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    joint_effort_controller:
+      type: go1_standing_controller/StandingController
+/**/joint_effort_controller:
+  ros__parameters:
+    joints:
+    - FR_hip_joint
+    - FR_thigh_joint
+    - FR_calf_joint
+    - FL_hip_joint
+    - FL_thigh_joint
+    - FL_calf_joint
+    - RR_hip_joint
+    - RR_thigh_joint
+    - RR_calf_joint
+    - RL_hip_joint
+    - RL_thigh_joint
+    - RL_calf_joint
+    kp:
+    - 60.0
+    - 80.0
+    - 80.0
+    kd:
+    - 2.0
+    - 3.0
+    - 3.0
+    effort_limits:
+    - 18.0
+    - 18.0
+    - 25.0
+    effort_slew: 5000.0
+    protection_damping: 0.5
+    protection_effort: 3.0
+    lower:
+    - -0.863
+    - -0.686
+    - -2.818
+    upper:
+    - 0.863
+    - 4.501
+    - -0.888
+    command_timeout: 0.15
+    state_rate: 50.0

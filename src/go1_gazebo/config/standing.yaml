@@ -1,0 +1,66 @@
+# 平地机身反馈与验收参数；关节 PD、力矩限幅和看门狗见 effort_controllers.yaml。
+control_rate: 200.0
+telemetry_rate: 50.0
+rise_seconds: 3.0
+height: 0.32
+foot_x: 0.0
+joint_target_speed: 0.8
+joint_margin: 0.03
+body_kp:
+- 80.0
+- 80.0
+- 250.0
+body_kd:
+- 15.0
+- 15.0
+- 25.0
+attitude_kp:
+- 60.0
+- 80.0
+attitude_kd:
+- 6.0
+- 8.0
+maximum_foot_force: 90.0
+friction_ratio: 0.5
+gravity: 9.81
+sensor_timeout: 0.15
+maximum_control_gap: 0.1
+fall_tilt: 0.65
+fall_height: 0.14
+startup_height: 0.055
+maximum_height: 0.48
+maximum_joint_speed: 25.0
+contact_loss_seconds: 0.3
+minimum_contacts: 2
+reset_tilt: 0.2
+reset_height: 0.055
+reset_speed: 0.3
+reset_contacts: 3
+test:
+  ready_timeout: 30.0
+  rise_timeout: 12.0
+  stand_seconds: 30.0
+  push_seconds: 0.25
+  push_force:
+  - 12.0
+  - 8.0
+  - 0.0
+  push_torque:
+  - 1.5
+  - 1.0
+  - 0.0
+  recovery_seconds: 5.0
+  reset_hold_seconds: 2.0
+  reset_stand_seconds: 5.0
+  watchdog_seconds: 2.0
+  fall_seconds: 1.0
+  fall_torque:
+  - 25.0
+  - 0.0
+  - 0.0
+  maximum_height_error: 0.025
+  maximum_tilt: 0.12
+  maximum_drift: 0.05
+  maximum_sample_gap: 0.12
+  minimum_contact_fraction: 0.95
+  minimum_push_tilt_change: 0.001

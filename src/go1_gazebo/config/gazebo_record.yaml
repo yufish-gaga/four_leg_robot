@@ -1,0 +1,18 @@
+# 只管理显示、录像与进程等待，不覆盖物理、步态或验收门限。
+domain: 232
+# Classic 窗口录制使用独立 master，避免与交互窗口共用世界。
+classic_master_port: 11577
+world: flat
+target: go1
+follow_offset: [0.6, -0.9, 0.45]
+service_timeout_ms: 5000
+service_probe_timeout: 5.0
+startup_timeout: 60.0
+task_timeout: 480.0
+shutdown_timeout: 12.0
+poll_seconds: 0.25
+minimum_video_width: 800
+minimum_video_height: 600
+frame_rate: 20
+encoder_threads: 2
+video_crf: 20

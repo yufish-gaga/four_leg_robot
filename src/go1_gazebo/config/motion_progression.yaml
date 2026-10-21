@@ -1,0 +1,19 @@
+# 第七轮分地形高速：18 度坡、六级台阶、出阶恢复对角步态的完整物理回归。
+repetitions: 1
+minimum_success_rate: 0.9
+workers: 2
+wall_timeout: 650.0
+base_domain: 221
+poll_seconds: 2.0
+shutdown_seconds: 10.0
+fixed:
+  combined18six:
+    kind: combined
+  flat:
+    kind: flat
+  stairs6:
+    kind: stairs
+  slope18:
+    kind: slope
+sweep_repetitions: 1
+sweeps: {}

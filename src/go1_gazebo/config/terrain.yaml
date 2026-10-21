@@ -1,0 +1,57 @@
+# 阶段六统一场景输入；长度单位 m，坡长沿坡面，角度为度。
+world: flat
+physics: {step: 0.001, real_time_factor: 1.0, gravity: 9.81}
+geometry:
+  width: 1.2
+  friction: 0.6
+  thickness: 0.1
+  rear_length: 1.0
+  approach_length: 1.0
+  platform_length: 1.5
+  flat_finish: 5.0
+  flat_end: 6.0
+  # 第五轮真实坡面；每级台阶尺寸与六级数量保持上轮范围。
+  slope_angle_deg: 18.0
+  slope_length: 2.0
+  step_height: 0.03
+  tread_depth: 0.30
+  step_count: 6
+robot:
+  spawn: [0.0, 0.0, 0.38]
+  half_length: 0.30
+  half_width: 0.20
+  foot_radius: 0.02
+  edge_margin: 0.04
+  spawn_clearance: 0.02
+rules:
+  start_half_length: 0.15
+  goal_half_length: 0.20
+  zone_half_width: 0.15
+  minimum_body_clearance: 0.14
+  maximum_tilt: 0.65
+  timeout: 240.0
+  goal_hold: 8.0
+  maximum_stop_speed: 0.025
+  maximum_stop_drift: 0.025
+  goal_maximum_tilt: 0.12
+  goal_minimum_contacts: 4
+  feedback_timeout: 0.15
+  monitor_rate: 50.0
+  ready_wall_timeout: 40.0
+  stall_wall_timeout: 10.0
+validation:
+  probe_radius: 0.01
+  probe_mass: 0.05
+  probe_drop: 0.15
+  seam_offset: 0.04
+  height_tolerance: 0.003
+  settle_seconds: 4.0
+  sample_seconds: 2.0
+  maximum_height_range: 0.001
+  standing_height: 0.32
+  standing_tolerance: 0.025
+  standing_maximum_tilt: 0.12
+  minimum_contact_fraction: 0.95
+  wall_timeout: 60.0
+# 仅缩短平地规则集成测试距离，终点停稳仍使用统一的 8 秒规则。
+smoke: {finish: 0.6, end: 2.0, speed: 0.1, brake_distance: 0.05, settle_seconds: 4.0}

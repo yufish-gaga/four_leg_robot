@@ -1,0 +1,64 @@
+<!-- Classic 11 原生 DART 场景，物理在 gzserver 中运行。 -->
+<sdf version="1.6">
+  <world name="flat">
+    <gravity>0 0 -9.81</gravity>
+    <physics name="1ms" type="dart">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+    <light name="sun" type="directional">
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <direction>-0.5 0.1 -0.9</direction>
+      <cast_shadows>true</cast_shadows>
+    </light>
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="ground">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>20 20</size>
+            </plane>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>0.6</mu>
+                <mu2>0.6</mu2>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>20 20</size>
+            </plane>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <plugin name="classic_state" filename="libgazebo_ros_state.so">
+      <ros>
+        <namespace>/go1/classic</namespace>
+      </ros>
+      <update_rate>100</update_rate>
+    </plugin>
+    <gui>
+      <camera name="user_camera">
+        <pose>1 -1.6 1 0 0.35 2.2</pose>
+        <track_visual>
+          <name>go1</name>
+          <static>true</static>
+          <use_model_frame>true</use_model_frame>
+          <xyz>0.7 -1.2 0.6</xyz>
+          <inherit_yaw>false</inherit_yaw>
+        </track_visual>
+      </camera>
+    </gui>
+  </world>
+</sdf>

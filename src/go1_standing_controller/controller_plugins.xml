@@ -1,0 +1,6 @@
+<!-- 仅 effort 命令接口；位置与速度仅用于反馈。 -->
+<library path="go1_standing_controller">
+  <class name="go1_standing_controller/StandingController" type="go1_standing_controller::StandingController" base_class_type="controller_interface::ControllerInterface">
+    <description>1 kHz PD, torque/slew limits and simulation-time watchdog.</description>
+  </class>
+</library>

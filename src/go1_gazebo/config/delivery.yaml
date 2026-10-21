@@ -1,0 +1,30 @@
+# 阶段十预先冻结的验收矩阵；重复运行失败不自动补跑或移出分母。
+repetitions: 20
+minimum_success_rate: 0.90
+workers: 2
+wall_timeout: 600.0
+base_domain: 221
+poll_seconds: 2.0
+shutdown_seconds: 10.0
+fixed:
+  flat: {kind: flat}
+  slope5: {kind: slope, geometry: {slope_angle_deg: 5.0}}
+  slope10: {kind: slope, geometry: {slope_angle_deg: 10.0}}
+  stairs1: {kind: stairs, geometry: {step_count: 1}}
+  stairs3: {kind: stairs, geometry: {step_count: 3}}
+  stairs5: {kind: stairs, geometry: {step_count: 5}}
+  combined5: {kind: combined, geometry: {slope_angle_deg: 5.0}}
+  combined10: {kind: combined, geometry: {slope_angle_deg: 10.0}}
+sweep_repetitions: 3
+sweeps:
+  flat_slow: {kind: flat, tuning: {locomotion.yaml: {test: {trot_velocity: 0.08}}}}
+  flat_fast: {kind: flat, tuning: {locomotion.yaml: {test: {trot_velocity: 0.12}}}}
+  slope_mid: {kind: slope, geometry: {slope_angle_deg: 7.5}}
+  slope_slow: {kind: slope, tuning: {slope.yaml: {test: {velocity: 0.04}}}}
+  slope_fast: {kind: slope, tuning: {slope.yaml: {test: {velocity: 0.08}}}}
+  stairs_low: {kind: stairs, geometry: {step_height: 0.02}}
+  stairs_slow: {kind: stairs, tuning: {stairs.yaml: {test: {velocity: 0.015}}}}
+  stairs_fast: {kind: stairs, tuning: {stairs.yaml: {test: {velocity: 0.022}}}}
+  combined_spawn_back: {kind: combined, spawn: [-0.08, 0.05, 0.38]}
+  combined_spawn_front: {kind: combined, spawn: [0.08, -0.05, 0.38]}
+  combined10_low: {kind: combined, geometry: {slope_angle_deg: 10.0, step_height: 0.02}}

@@ -1,0 +1,62 @@
+# 阶段 5：已知平地、纵向速度，爬行验证后可站稳切换对角步态。
+height: 0.29
+height_rate: 0.02
+# 第六轮真实 10 米与启停通过；与旧 0.1/0.12 秒加速时间同比例放大。
+maximum_velocity: 0.4
+acceleration: 0.48
+command_timeout: 0.5
+velocity_epsilon: 0.001
+gait_switch_speed: 0.025
+lift_height: 0.035
+contact_height: 0.018
+landing_velocity_gain: 0.05
+joint_target_speed: 4.0
+joint_velocity_filter: 0.03
+body_kp: [250.0, 300.0, 1200.0]
+body_kd: [50.0, 60.0, 100.0]
+attitude_kp: [100.0, 120.0]
+attitude_kd: [10.0, 12.0]
+yaw_kp: 30.0
+yaw_kd: 5.0
+maximum_foot_force: 110.0
+friction_ratio: 0.5
+crawl:
+  step_seconds: 1.5
+  transfer_seconds: 0.85
+  swing_seconds: 0.45
+  order: [0, 3, 1, 2]
+  shift: [0.04, 0.035]
+  shift_rate: 0.1
+  support_margin: 0.008
+  transfer_timeout: 4.0
+trot:
+  period: 0.5
+  duty_factor: 0.7
+  offsets: [0.0, 0.5, 0.5, 0.0]
+test:
+  command_period: 0.1
+  minimum_stop_contacts: 0.95
+  restart_velocity: 0.05
+  restart_seconds: 2.0
+  minimum_restart_distance: 0.04
+  crawl_velocity: 0.02
+  crawl_distance: 0.18
+  crawl_timeout: 45.0
+  # 默认平地验收直接覆盖新高速，额外 10 米记录保留在第六轮日志。
+  trot_velocity: 0.4
+  trot_distance: 5.0
+  trot_timeout: 100.0
+  settle_seconds: 4.0
+  stop_seconds: 8.0
+  stop_timeout: 8.0
+  maximum_stop_drift: 0.025
+  maximum_stopped_speed: 0.025
+  maximum_tilt: 0.35
+  minimum_height: 0.19
+  maximum_lateral_error: 0.15
+  maximum_speed_error: 0.05
+  maximum_crawl_mean_speed_error: 0.015
+  minimum_swing_observations: 3
+  minimum_swing_clearance: 0.01
+  minimum_contact_agreement: 0.7
+  minimum_diagonal_fraction: 0.25
