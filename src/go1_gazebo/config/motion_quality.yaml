@@ -1,0 +1,5 @@
+# 完整路线通过之外的侧摆质量门限；展示结束后从本次参数快照与真实 CSV 独立核对。
+combined:
+  enabled: true
+  maximum_roll_degrees: 2.0
+  maximum_lateral_tracking_error: 0.012

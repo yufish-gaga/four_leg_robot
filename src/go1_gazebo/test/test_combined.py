@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 
 from go1_gazebo.combined_core import CombinedCore
 from go1_gazebo.combined_node import CombinedNode
@@ -21,6 +22,34 @@ def data() -> dict:
 
 def core() -> CombinedCore:
     return CombinedCore(official_robot(), list(configuration()['joints']), settings(), data())
+
+
+def test_combined_uses_its_own_stair_profile() -> None:
+    from go1_gazebo.stairs_core import settings_stairs
+    # 防止组合控制器误用独立起步档；验证的是场景选择，两个档位共用原硬安全门限。
+    control = core()
+    walking, tuning = settings_stairs('combined_stairs.yaml')
+    independent, other = settings_stairs()
+    assert control.stairs_walking == walking and control.stairs_tuning == tuning
+    assert walking['body_kd'] != independent['body_kd']
+    # 组合档允许更严格的规划余量，连续接触门控和实际运动验收不得放宽。
+    assert tuning['planning']['support_margin'] >= other['planning']['support_margin']
+    for key in ('minimum_lift_margin', 'minimum_swing_margin', 'maximum_roll', 'maximum_tilt'):
+        assert tuning['test'][key] == other['test'][key]
+    for key in ('support_stable_seconds', 'support_loss_timeout'):
+        assert tuning['planning'][key] == other['planning'][key]
+
+
+def test_acceptance_request_covers_route_speed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from go1_gazebo import combined_route
+    # 路线升速而请求未同步时必须在启动前拒绝，不能用低速成功冒充提速成功。
+    cfg=copy.deepcopy(settings_combined())
+    cfg['route']['flat_velocity']=cfg['test']['velocity']+.04
+    (tmp_path/'config').mkdir()
+    (tmp_path/'config/combined.yaml').write_text(yaml.safe_dump(cfg))
+    monkeypatch.setattr(combined_route, 'get_package_share_directory', lambda _:str(tmp_path))
+    with pytest.raises(ValueError,match='速度请求'):
+        settings_combined()
 
 
 def state(control: CombinedCore, x: float = 0.) -> Feedback:
@@ -66,17 +95,25 @@ def test_transfer_does_not_switch_without_all_safety_conditions(missing: str) ->
         r.update(20.,np.array([x,0,0]),velocity,contacts,feet,quiet,True)
 
 
-def test_transition_preserves_targets_foot_anchors_and_elevated_height() -> None:
+@pytest.mark.parametrize('entry_scale', [1.0, .25])
+def test_transition_preserves_targets_foot_anchors_and_elevated_height(entry_scale: float) -> None:
     c=core(); s=state(c); c.start(s,0.); c.initialize_gait(s,0.)
+    c.combined_tuning['route']['entry_stop_retraction_scale'] = entry_scale
     c.gait.switch(True)
     x=c.route.ramp['x1']+.7; s=state(c,x)
     c.path=s.position.copy(); c.anchor=s.position.copy(); c.height_reference=s.position[2]
-    c.gait.feet=c.world_feet(s); before=c.target.copy(); velocity=c.target_velocity.copy()
+    c.gait.feet=c.world_feet(s)
+    # 模拟少收脚留下的前偏；交接帧足端和关节参考不能为恢复中性足型而跳变。
+    if entry_scale < 1.0:
+        c.gait.feet[:, 0] += .04
+    before=c.target.copy(); velocity=c.target_velocity.copy()
     feet=c.gait.feet.copy(); c.handoff('crawl',s,10.)
     assert isinstance(c.gait,StairsGait) and c.gait.feet == pytest.approx(feet)
     assert c.target == pytest.approx(before) and c.target_velocity == pytest.approx(velocity)
     assert c.height_reference == s.position[2] and c.activations == 1
     assert c.handoffs[-1]['foot_reference_jump'] == 0.
+    if entry_scale < 1.0:
+        assert c.gait.home == pytest.approx(c.trot_home)
     assert all(v['name'] not in ('approach','ramp') for v in c.gait.data['segments'])
 
 
@@ -122,6 +159,17 @@ def test_anchor_alignment_is_smooth_and_translates_body_and_feet_together() -> N
     assert c.gait.feet == pytest.approx(c.world_feet(s))
 
 
+def test_stop_reference_only_advances_at_configured_rate() -> None:
+    # 修复制动积分滞后不能造成参考跳变，也不能追随机身噪声把参考再向后移。
+    c=core();s=state(c);c.start(s,0.);c.initialize_gait(s,0.)
+    c.path[0]-=.02;before=c.path.copy();feet=c.gait.feet.copy()
+    c.advance_stop_reference(s,.005)
+    assert c.path[0]-before[0]==pytest.approx(c.combined_tuning['route']['entry_reference_rate']*.005)
+    assert c.gait.feet==pytest.approx(feet)
+    c.path[0]=s.position[0]+.02;before=c.path.copy();c.advance_stop_reference(s,.005)
+    assert c.path==pytest.approx(before)
+
+
 def test_new_start_restores_slope_profile_and_route_state() -> None:
     c=core(); s=state(c); c.start(s,0.); c.initialize_gait(s,0.)
     c.handoff('crawl',s,1.)
@@ -151,6 +199,17 @@ def test_platform_uses_own_speed_before_stair_handoff() -> None:
     # 平台限速独立配置，之后仍须经过四足稳定的交接制动阶段。
     limit, _ = r.update(1., p, np.zeros(3), np.ones(4), np.tile(p, (4, 1)), False, True)
     assert limit == r.cfg['platform_velocity']
+
+
+def test_entry_crawl_limit_ends_when_body_reaches_first_step() -> None:
+    c=core();r=c.route;r.stage='crawl';r.cfg['entry_crawl_velocity']=.02
+    # 只对首阶前建立支撑的接近阶段限速，进入楼梯后恢复原楼梯速度。
+    p=np.array([r.steps[0]['x0']-.1,0.,.9]);feet=np.tile(p,(4,1))
+    limit,kind=r.update(1.,p,np.zeros(3),np.ones(4),feet,False,True)
+    assert limit==.02 and kind is None
+    p[0]=r.steps[0]['x0']+.01
+    limit,kind=r.update(2.,p,np.zeros(3),np.ones(4),feet,False,True)
+    assert limit==r.cfg['stairs_velocity'] and r.stage=='stairs'
 
 
 def test_exit_requires_all_four_feet_beyond_last_riser() -> None:

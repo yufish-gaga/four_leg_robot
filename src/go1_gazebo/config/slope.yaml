@@ -1,13 +1,16 @@
 # 阶段七独立参数；未列出的步态值继承 locomotion.yaml，原平地基线不修改。
 walking_overrides:
-  # 采用连续路线的保守档位；保持原到速时间同比例提高加速度。
-  maximum_velocity: 0.16
+  # EX44/EX51 完整坡面重复通过；保留原加速度，配套缩短周期。
+  maximum_velocity: 0.20
   acceleration: 0.12
   # 临界阻尼近似候选未改善实际动力学，保留原继承值。
   body_kd: [50.0, 60.0, 100.0]
-  lift_height: 0.04
+  # 单独声明原姿态阻尼，便于坡面参数对照并保持与平地调参相互独立。
+  attitude_kd: [10.0, 12.0]
+  # 保留支撑占空比和已验证抬脚高度；周期与提速配套，仍按真实净空验收。
+  lift_height: 0.03
   height_rate: 0.04
-  trot: {period: 0.6, duty_factor: 0.75}
+  trot: {period: 0.55, duty_factor: 0.75}
 adaptation:
   # 地形上限不变；机身与地形角度分别约束。
   maximum_slope_deg: 18.0
@@ -20,7 +23,7 @@ adaptation:
   reset_ground_tolerance: 0.005
 test:
   # 采用前经过独立坡面验证，仍须进行最终同版本全路线回归。
-  velocity: 0.16
+  velocity: 0.20
   brake_distance: 0.05
   timeout: 140.0
   minimum_body_clearance: 0.19

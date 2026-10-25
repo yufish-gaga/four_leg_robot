@@ -1,0 +1,89 @@
+# LS25：提高横向反馈并增加预测支撑余量；保留 ST04 与入阶修复。
+# 原支撑、接触、净空和输出保护继续生效，独立楼梯参数不变。
+walking_overrides:
+  # 显式列出原继承值，支持楼梯专用参数覆盖。
+  height: 0.29
+  # 横向位置反馈与原阻尼配合，减小换重心的实际跟踪滞后。
+  body_kp: [350.0, 900.0, 1200.0]
+  maximum_velocity: 0.048
+  acceleration: 0.05
+  # PS151 的横向阻尼抑制换腿过冲；增益仅对组合楼梯生效。
+  body_kd: [120.0, 220.0, 120.0]
+  # 显式列出原继承的横滚/俯仰反馈，便于独立对照，当前增益保持。
+  attitude_kp: [100.0, 120.0]
+  attitude_kd: [10.0, 12.0]
+  height_rate: 0.035
+  # 延长可连续前进的四足转移阶段，保持摆腿 0.48 s 和落脚最短停留 0.16 s。
+  crawl:
+    step_seconds: 1.04
+    transfer_seconds: 0.4
+    swing_seconds: 0.4799999999999999
+planning:
+  # 水平位置与速度使用同一全身 COM，支撑力矩按当前合力平移到 base。
+  centroid_feedback: true
+  # 横滚角及角速度都稳定后，再累计原 COM/接触安全确认时间。
+  liftoff_attitude_gate: true
+  maximum_liftoff_roll: 0.02617993877991494
+  maximum_liftoff_roll_rate: 0.06
+  # OS38 提速预览暂时关闭，优先验证侧摆稳定性。
+  continuous_support_preview: false
+  # 缺失计划支撑时按实测支撑区恢复，支撑不足则先制动重心参考。
+  contact_aware_reference: true
+  # 只保持 IK 交接进度；支撑预览仍遵循连续接触，起脚门控不变。
+  continuous_landing_handoff: true
+  # 仅对实际缺接触的计划支撑足限速下压；零值关闭，原接触保护继续生效。
+  support_recovery_force: 6.0
+  support_recovery_rate: 60.0
+  # 机身姿态/高度随摆腿进度连续预览，避免起脚瞬间切换到未来落脚平面。
+  continuous_surface_preview: true
+  # 只补偿姿态误差的向上离地分量，不抵消公共高度反馈。
+  stance_height_feedback: 1.0
+  stance_height_limit: 0.015
+  # 可行四足目标在保留总力和力矩的同时满足法向力上下限。
+  constrained_force_allocation: true
+  friction_safety_factor: 0.8
+  maximum_step_height: 0.03
+  maximum_step_count: 6
+  foothold_tracking_margin: 0.01
+  maximum_stride: 0.22
+  swing_clearance: 0.035
+  lift_fraction: 0.3
+  advance_fraction: 0.4
+  # 为实测摆腿期间亚毫米级越线增加规划余量，验收门限保持原值。
+  support_margin: 0.018
+  target_margin: 0.032
+  maximum_lateral_shift: 0.095
+  support_stable_seconds: 0.05
+  balance_horizon: 0.22
+  shift_rate: 0.1
+  shift_acceleration: 0.3
+  shift_filter_seconds: 0.16
+  landing_stable_seconds: 0.08
+  landing_blend_seconds: 0.12
+  settling_descent_rate: 0.02
+  transfer_timeout: 5.0
+  contact_guard: 0.12
+  touchdown_fraction: 0.75
+  touchdown_tolerance: 0.025
+  contact_height_tolerance: 0.012
+  touchdown_timeout: 0.4
+  search_depth: 0.012
+  support_loss_timeout: 0.15
+  pitch_rate: 0.2
+  maximum_pitch: 0.25
+  reset_ground_tolerance: 0.005
+test:
+  velocity: 0.048
+  brake_distance: 0.03
+  timeout: 900.0
+  minimum_body_clearance: 0.19
+  maximum_tilt: 0.3
+  maximum_roll: 0.12
+  maximum_height_error: 0.035
+  maximum_lateral_error: 0.12
+  minimum_riser_clearance: 0.015
+  minimum_lift_margin: 0.011
+  minimum_swing_margin: 0.0
+  maximum_landing_error: 0.025
+  minimum_edge_clearance: 0.04
+

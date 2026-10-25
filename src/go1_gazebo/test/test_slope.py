@@ -22,7 +22,10 @@ def core(scene: str = 'slope', angle: float = 5.) -> SlopeCore:
 def test_slope_pitch_and_landing_geometry(angle: float) -> None:
     control = core(angle=angle)
     control.path[0] = control.anchor[0] = 2.
-    for _ in range(1000):
+    # 按配置的高度变化速率等待收敛；18 度坡的目标高度无法在原固定 5 s 内到达。
+    target_height = height(control.terrain, 2.)+control.walking['height']
+    seconds = abs(target_height-control.height_reference)/control.walking['height_rate']+5.
+    for _ in range(math.ceil(seconds/.005)):
         control.surface_reference(.005)
     # 地形与姿态上限独立：18 度坡仍使用已验证的机身俯仰范围。
     expected = math.radians(min(angle, control.slope_tuning['adaptation']['maximum_body_pitch_deg']))

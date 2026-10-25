@@ -11,9 +11,19 @@ from go1_gazebo.kinematics import Vector
 
 def settings_combined() -> dict[str, Any]:
     cfg = yaml.safe_load((Path(get_package_share_directory('go1_gazebo'))/'config/combined.yaml').read_text())
+    flags = ('entry_forward_stop',)
+    if any(not isinstance(cfg['route'][key], bool) for key in flags):
+        raise ValueError('入阶正向停车开关必须为布尔值')
     for section in cfg.values():
-        if any(not isinstance(v, (int, float)) or isinstance(v, bool) or not np.isfinite(v) or v <= 0 for v in section.values()):
+        values = [v for key, v in section.items() if key not in flags]
+        if any(not isinstance(v, (int, float)) or isinstance(v, bool) or not np.isfinite(v) or v <= 0 for v in values):
             raise ValueError('组合路线参数必须为正有限数值')
+    if cfg['route']['entry_stop_retraction_scale'] > 1:
+        raise ValueError('入阶后收比例必须位于 (0,1]')
+    # 防止路线写入更高速度，验收请求却仍被旧值钳住，造成未实际覆盖的提速结论。
+    speeds = ('flat_velocity', 'platform_velocity', 'slope_velocity', 'stairs_velocity')
+    if cfg['test']['velocity'] < max(cfg['route'][key] for key in speeds):
+        raise ValueError('组合验收速度请求必须覆盖各区域配置速度')
     return cfg
 
 
@@ -68,6 +78,9 @@ class CombinedRoute:
             speed = (c['stairs_velocity'] if self.stage in ('crawl', 'stairs') else
                      c['slope_velocity'] if self.stage == 'slope' else
                      c['platform_velocity'] if self.stage == 'platform' else c['flat_velocity'])
+            # 首阶前必须反复建立三足支撑；提前限制实际接近速度，避免等支撑时冲过再拉回。
+            if self.stage == 'crawl':
+                speed = min(speed, c['entry_crawl_velocity'])
             if self.stage == 'flat':
                 distance = max(self.ramp['x0']-c['slope_entry_lead']-position[0], 0.)
                 speed = min(speed, float(np.sqrt(c['slope_velocity']**2+2*self.acceleration*distance)))

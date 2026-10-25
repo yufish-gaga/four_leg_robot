@@ -68,14 +68,16 @@ def run_case(root: Path, group: str, name: str, case: dict[str, Any], count: int
              config: dict[str, Any], domain: int) -> list[dict[str, Any]]:
     results = []
     for trial in range(1, count+1):
-        result = execute(root, group, name, trial, case, config, domain)
+        # 可选为每次试验分配独立 DDS 域和 Classic master，避免紧接重启时发现信息串扰。
+        trial_domain = domain+(trial-1)*config.get('trial_domain_stride', 0)
+        result = execute(root, group, name, trial, case, config, trial_domain)
         results.append(result)
         print(f'{group}/{name}/{trial:02d}: {result["passed"]} ({result["wall_seconds"]:.1f}s) '
               f'{result["error"] or result["failed_checks"]}', flush=True)
     return results
 
 
-def main() -> None:
+def arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--config', type=Path, default=Path('src/go1_gazebo/config/delivery.yaml'))
@@ -83,7 +85,39 @@ def main() -> None:
     parser.add_argument('--cases', nargs='+')
     parser.add_argument('--count', type=int)
     parser.add_argument('--workers', type=int)
-    args = parser.parse_args()
+    return parser.parse_args()
+
+
+def validate_domains(config: dict[str, Any], group: str, count: int, workers: int) -> int:
+    # 在启动任何节点前校验 Fast DDS 默认端口范围与隔离步长。
+    case_stride, trial_stride = config.get('case_domain_stride', 0), config.get('trial_domain_stride', 0)
+    if any(not isinstance(v, int) or isinstance(v, bool) or v < 0 for v in (case_stride, trial_stride)):
+        raise ValueError('通信域步长须为非负整数')
+    maximum = config['base_domain']+workers-1+(len(config[group])-1)*case_stride+(count-1)*trial_stride
+    if not 0 <= config['base_domain'] <= maximum <= 232:
+        raise ValueError('通信域分配超出 Fast DDS 默认端口范围 0..232')
+    return case_stride
+
+
+def run_batches(root: Path, config: dict[str, Any], group: str, names: list[str],
+                count: int, workers: int, case_stride: int) -> list[dict[str, Any]]:
+    # 每个工作线程及可选的每次试验独占通信域，Classic master 同步派生。
+    batches = [names[i::workers] for i in range(workers)]
+    def batch(index: int) -> list[dict[str, Any]]:
+        result = []
+        for name in batches[index]:
+            domain = config['base_domain']+index+list(config[group]).index(name)*case_stride
+            result.extend(run_case(root, group, name, config[group][name], count, config, domain))
+        return result
+    results = []
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for future in as_completed([pool.submit(batch, i) for i in range(workers)]):
+            results.extend(future.result())
+    return results
+
+
+def main() -> None:
+    args = arguments()
     config = yaml.safe_load(args.config.read_text())
     root = args.output.resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -104,18 +138,8 @@ def main() -> None:
     workers = args.workers if args.workers is not None else config['workers']
     if count < 1 or not 1 <= workers <= config['workers'] or not set(names) <= set(config[args.group]):
         raise ValueError('试验数须为正，场景须在冻结矩阵内，并发不能超过矩阵约定')
-    # 每个工作线程独占通信域；同域任务串行，IGN 分区每次重新生成。
-    batches = [names[i::workers] for i in range(workers)]
-    def batch(index: int) -> list[dict[str, Any]]:
-        result = []
-        for name in batches[index]:
-            result.extend(run_case(root, args.group, name, config[args.group][name], count,
-                                   config, config['base_domain']+index))
-        return result
-    results = []
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        for future in as_completed([pool.submit(batch, i) for i in range(workers)]):
-            results.extend(future.result())
+    stride = validate_domains(config, args.group, count, workers)
+    results = run_batches(root, config, args.group, names, count, workers, stride)
     write_json(root/f'{args.group}_execution.json', results)
     if not all(r['passed'] for r in results):
         raise SystemExit(1)

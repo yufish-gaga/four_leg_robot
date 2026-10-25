@@ -24,3 +24,7 @@ __pycache__/
 # 阶段十可复现临时输出与本地压缩交付件；正式记录存 docs/logs/stage10。
 /stage10_results/
 /delivery/
+
+# 仓库内展示脚本的逐次运行结果与临时 HOME 不进入版本控制。
+/smooth_results/
+/experiments/2026-10-25/evidence/

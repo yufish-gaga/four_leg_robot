@@ -21,6 +21,52 @@ def planner() -> Gait:
     return Gait(walking(), feet, np.array([0., 0., .29]), np.eye(3), 0.)
 
 
+def test_forward_stop_finishes_inflight_without_backward_capture() -> None:
+    # 前偏脚型在停车时不得再新增向后整理步，但必须完成已开始的摆腿。
+    gait=planner();gait.switch(True);gait.forward_stop=True;gait.last_requested=True
+    gait.state='walking';gait.phase=.99
+    feet=gait.feet.copy();feet[:,0]+=.06
+    gait.feet=feet.copy()
+    gait.update(.01,.02,0.,0.,np.array([0.,0.,.29]),0.,feet)
+    assert gait.state=='standing' and not np.any(gait.active) and not np.any(gait.capture)
+    assert gait.feet==pytest.approx(feet)
+    gait.active[0]=True;gait.starts[0]=feet[0];gait.ends[0]=feet[0]+[.01,0.,0.]
+    gait.lifted[0]=.01;gait.durations[0]=.1;gait.state='stopping'
+    gait.update(.05,.04,0.,0.,np.array([0.,0.,.29]),0.,feet)
+    assert gait.active[0] and gait.state=='stopping'
+    gait.update(.12,.07,0.,0.,np.array([0.,0.,.29]),0.,feet)
+    assert gait.state=='standing' and not np.any(gait.active)
+
+
+def test_forward_stop_declines_new_rearward_swing_during_braking() -> None:
+    # 速度仍大于零时，也不能因旧相位轮到某腿就把已经在前方的脚向后搬。
+    gait=planner();gait.switch(True);gait.forward_stop=True;gait.phase=.99
+    actual=gait.feet.copy();actual[:,0]+=.10
+    gait.update(.01,.02,.01,0.,np.array([0.,0.,.29]),.01,actual)
+    assert not np.any(gait.active) and not np.any(gait.capture)
+
+
+@pytest.mark.parametrize('scale', [1.0, .5, .25])
+def test_stop_retraction_scales_only_backward_stop_targets(scale: float) -> None:
+    # 用前偏足型复现停车后收；非零指令仍须保持原步幅，不能把提速目标截断。
+    stopped, moving = planner(), planner()
+    for gait in (stopped, moving):
+        gait.switch(True)
+        gait.phase = .99
+        gait.last_requested = True
+        gait.stop_retraction_scale = scale
+    actual = stopped.feet.copy(); actual[:, 0] += .06
+    position = np.array([0., 0., .29])
+    stopped.update(.01, .02, 0., 0., position, 0., actual)
+    moving.update(.01, .02, .2, .2, position, .2, actual)
+    legs = np.flatnonzero(stopped.active)
+    assert len(legs) == 2
+    assert stopped.ends[legs, 0] == pytest.approx(actual[legs, 0]-.06*scale)
+    reference = planner(); reference.switch(True); reference.phase = .99
+    reference.update(.01, .02, .2, .2, position, .2, actual)
+    assert moving.ends == pytest.approx(reference.ends)
+
+
 def test_triangle_and_crawl_transfer_gate() -> None:
     points = np.array([[0., 0.], [1., 0.], [0., 1.]])
     assert triangle_margin(np.array([.2, .2]), points) > 0

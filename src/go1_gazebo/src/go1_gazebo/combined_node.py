@@ -45,6 +45,9 @@ class CombinedNode(StairsNode):
         values.update(com=self.core.com.tolist(), planner='stairs' if crawl else 'slope',
             stairs_stage=g.stage if crawl else 'rising' if g is None else 'trot', stairs_leg=g.leg if crawl else -1,
             support_margin=g.margin if crawl else 0., event_id=g.event_id if crawl else 0,
+            # 起立、对角步态和台阶共用固定字段，完整保留两个接触计时。
+            touchdown_stable=g.touchdown_stable if crawl else 0.,
+            landing_stable=g.landing_stable if crawl else 0.,
             stair_event=json.dumps(g.event if crawl else {}), lifts=g.lift_count if crawl else 0,
             touchdowns=g.touchdown_count if crawl else 0, early_touchdowns=g.early_count if crawl else 0,
             collision_count=len(self.collision_events), collision_events=json.dumps(self.collision_events),
@@ -53,6 +56,17 @@ class CombinedNode(StairsNode):
             terrain_region=region(self.core.terrain, float(state.position[0])),
             alignment_distance=self.core.alignment_distance, alignment_remaining=self.core.alignment_remaining,
             activation_count=self.core.activations, activation_stamp=self.core.started)
+        # 记录恢复压力指令，接触反馈仍来自原传感器；不能把指令当实测承重。
+        values['landing_blend_elapsed'] = getattr(g, 'landing_blend_elapsed', 0.)
+        values['support_preview_fraction'] = getattr(g, 'support_preview_fraction', 0.)
+        # 起脚姿态门控与实测角速度分别记录，不把门控状态冒充传感器反馈。
+        values['liftoff_attitude_ready'] = getattr(g, 'liftoff_attitude_ready', True)
+        values['body_roll_rate'] = getattr(g, 'body_roll_rate', 0.)
+        velocity = getattr(self.core, 'com_velocity', None)
+        values['centroid_velocity'] = velocity.tolist() if velocity is not None else []
+        values['recovering_support'] = getattr(g, 'recovering_support', False)
+        recovery = getattr(self.core, 'recovery_forces', None)
+        values['recovery_force_reference'] = recovery.tolist() if recovery is not None else [0.]*4
         return values
 
 

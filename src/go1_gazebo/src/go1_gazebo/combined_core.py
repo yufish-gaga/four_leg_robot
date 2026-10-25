@@ -27,7 +27,8 @@ class CombinedCore(StairsCore):
         self.flat_walking = dict(walking, maximum_velocity=limit,
             acceleration=walking['acceleration']*limit/walking['maximum_velocity'])
         self.walking = self.flat_walking
-        self.stairs_walking, self.stairs_tuning = settings_stairs()
+        # 组合路线沿用入阶脚型对应的参数，不套用独立起步的竖直阻尼档位。
+        self.stairs_walking, self.stairs_tuning = settings_stairs('combined_stairs.yaml')
         g, p = data['config']['geometry'], self.stairs_tuning['planning']
         if (data['scene'] != 'combined' or g['step_height'] > p['maximum_step_height']
                 or g['step_count'] > p['maximum_step_count']
@@ -79,6 +80,9 @@ class CombinedCore(StairsCore):
             self.walking = self.stairs_walking
             self.gait = StairsGait(self.walking, old_feet, self.path, self.heading,
                 now, self.stair_view, self.stairs_tuning['planning'])
+            # 少收脚后保留实际足端，后续落脚仍朝原中性足型收敛，避免把前偏足型带完整段楼梯。
+            if self.combined_tuning['route']['entry_stop_retraction_scale'] < 1.0:
+                self.gait.home = self.trot_home.copy()
             self.gait.shift = before[:2]-self.path[:2]+(state.rotation@self.mass_model.center(state.q))[:2]
         self.handoffs.append(dict(time=now, kind=kind, position=state.position.tolist(),
             contacts=state.contacts.tolist(), measured_speed=float(np.linalg.norm(state.velocity)),
@@ -114,6 +118,13 @@ class CombinedCore(StairsCore):
             # 只更换速度包络；相位、在途摆腿及世界足端保持连续。
             self.walking = self.flat_walking if self.route.stage in ('ready', 'flat', 'platform', 'transfer_brake', 'finish', 'goal_brake', 'finished') else self.slope_walking
             self.gait.cfg = self.walking
+            # 只调整入阶停车的后收幅度；坡面、终点停车和非零指令保持原目标。
+            self.gait.stop_retraction_scale = (self.combined_tuning['route']['entry_stop_retraction_scale']
+                if self.route.stage == 'transfer_brake' else 1.0)
+            self.gait.forward_stop = (self.route.stage == 'transfer_brake'
+                and self.combined_tuning['route']['entry_forward_stop'])
+            if self.gait.forward_stop:
+                self.advance_stop_reference(state, dt)
         commanded = self.commanded
         self.effective_command = min(commanded, limit) if enabled else 0.
         self.commanded = self.effective_command
@@ -129,6 +140,13 @@ class CombinedCore(StairsCore):
         # 未完成交接时不允许对角摆腿逼近第一级立面。
         if self.route.stage in ('flat', 'slope', 'platform', 'transfer_brake') and np.max(self.world_feet(state)[:, 0]) >= self.route.steps[0]['x0']-self.combined_tuning['route']['flat_foot_margin']:
             raise ValueError('combined_transition_overrun')
+
+    def advance_stop_reference(self, state: Feedback, dt: float) -> None:
+        # 制动位置积分落后于实际机身时只向前追齐，避免归零后用位置 P 项把机身拉回。
+        forward = self.heading[:, 0]
+        lag = float((state.position-self.path)@forward)
+        limit = self.combined_tuning['route']['entry_reference_rate']*dt
+        self.path += forward*float(np.clip(lag, 0., limit))
 
     def surface_reference(self, dt: float) -> None:
         if isinstance(self.gait, StairsGait):

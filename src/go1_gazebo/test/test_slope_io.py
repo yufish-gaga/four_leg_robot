@@ -29,8 +29,9 @@ def test_acceptance_cannot_pass_without_crossing_or_support_samples() -> None:
     node.data, node.slope_tuning = control.terrain, control.slope_tuning
     node.rows = [dict(phase='slope_travel', position=[.5, 0, .3]),
                  dict(phase='slope_travel', position=[1.2, 0, .3])]
+    # 补齐现有验收协议的参考速度误差字段；仍验证未跨坡和缺少支撑样本必定失败。
     values = dict(maximum_tilt=0., maximum_roll=0., maximum_pitch_error=0.,
-        minimum_clearance=.29, maximum_height_error=0., lateral_error=0., speed_rmse=0.,
+        minimum_clearance=.29, maximum_height_error=0., lateral_error=0., speed_rmse=0., tracking_speed_rmse=0.,
         swing_clearance=[.04]*4, slip=dict(windows=0, maximum=0., p95=0., slip_fraction=0.))
     checks = node.assess(values)
     assert not checks['terrain_crossed'] and not checks['stance_slip']

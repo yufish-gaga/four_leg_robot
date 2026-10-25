@@ -170,6 +170,10 @@ class SlopeCore(LocomotionCore):
         # 台阶规划可提供与位置参考一致的横移速度，坡面保持原参考。
         return self.heading@np.array([self.speed, 0., self.vertical_velocity])
 
+    def normal_forces(self, arms: Vector, force: Vector, moment: Vector, weights: Vector) -> Vector:
+        # 默认维持原分配，台阶可单独覆盖；平地和坡面不改变求解方法。
+        return np.clip(vertical_forces(arms, force, moment, weights), 0., self.walking['maximum_foot_force'])
+
     def distribute(self, state: Feedback, force: Vector, moment: Vector,
                    load_weights: Vector | None = None) -> Vector:
         active = np.flatnonzero(~self.gait.active)
@@ -177,7 +181,7 @@ class SlopeCore(LocomotionCore):
         arms = feet[active]-state.position
         c = self.walking
         weights = self.gait.load_weights()[active] if load_weights is None else load_weights[active]
-        fz = np.clip(vertical_forces(arms, force, moment, weights), 0., c['maximum_foot_force'])
+        fz = self.normal_forces(arms, force, moment, weights)
         # 水平力和偏航力矩沿用相同承重相位，零权重足不分走虚拟机身力。
         offsets = arms[:, :2]-np.average(arms[:, :2], axis=0, weights=weights)
         yaw_forces = moment[2]*weights[:, None]*np.column_stack([-offsets[:, 1], offsets[:, 0]])/max(float(np.sum(weights[:, None]*offsets**2)), 1e-10)

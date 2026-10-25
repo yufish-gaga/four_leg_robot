@@ -4,6 +4,7 @@ import numpy as np
 from go1_gazebo.gait import triangle_margin
 from go1_gazebo.locomotion_core import vertical_forces
 from go1_gazebo.stairs_core import supported_moment
+from test_stairs import gait_fixture
 
 
 def test_moment_keeps_three_positive_loads() -> None:
@@ -28,3 +29,18 @@ def test_feasible_moment_and_other_support_counts() -> None:
     assert np.allclose(supported_moment(arms, force, moment, .015), moment)
     for subset in (arms[:2], np.vstack([arms, [-.2, .1, -.3]])):
         assert np.array_equal(supported_moment(subset, force, moment, .015), moment)
+
+
+def test_initial_touchdown_keeps_old_support_loads() -> None:
+    # 新足近零承重时，真实四腿分配仍须保持旧三足正压力及竖直合力。
+    control, state = gait_fixture()
+    control.com = state.position+control.mass_model.center(state.q)
+    control.gait.stage, control.gait.leg = 'settle', 1
+    control.gait.active[:] = False
+    force, moment = np.array([2., -3., 128.]), np.array([20., 30., 1.])
+    for elapsed in (0., .005, .05):
+        control.gait.landing_stable = elapsed
+        control.distribute(state, force, moment)
+        loads = control.foot_forces[:, 2]
+        assert np.all(np.delete(loads, control.gait.leg) > 0.)
+        assert abs(np.sum(loads)-force[2]) < 1e-8

@@ -23,7 +23,8 @@ class CombinedCheck(SlopeCheck):
         LocomotionCheck.__init__(self)
         self.data = json.loads((bundle/'manifest.json').read_text())
         self.combined_tuning = settings_combined()
-        _, self.stairs_tuning = settings_stairs()
+        # 验收读取与组合控制器相同的场景档位，原几何及支撑门限保持原值。
+        _, self.stairs_tuning = settings_stairs('combined_stairs.yaml')
         _, self.slope_tuning = settings_slope()
         self.judge = TaskJudge(self.data)
 

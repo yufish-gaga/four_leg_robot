@@ -1,0 +1,9 @@
+{
+  "files": 32503,
+  "unique_contents": 3489,
+  "original_selected_bytes": 171104634,
+  "unique_content_bytes": 90396163,
+  "archive_bytes": 16902513,
+  "archive_sha256": "6b3d0fb202177a6a9bd7f7eb2dbc058a64901a5b70761ad910d0e2806c6fc4fa",
+  "omitted": "重复模型、构建/安装缓存、原始 CSV/CSV.GZ、录像保留本地，不上传；所有选中的成功及失败记录均保留。"
+}

@@ -1,6 +1,5 @@
 """Humble 生命周期站立节点；200 Hz 生成目标和前馈，原生插件执行关节 PD。"""
 import json
-import signal
 from typing import Any, Callable
 
 import numpy as np
@@ -20,6 +19,7 @@ from std_srvs.srv import Trigger
 from go1_gazebo.model import configuration, official_robot
 from go1_gazebo.contact_feedback import ContactMessage, contact_pairs, contact_source
 from go1_gazebo.standing_core import Feedback, StandingCore, rotation, settings
+from go1_gazebo.stop_signals import StopSignals
 
 
 def xyz(value: Any) -> np.ndarray:
@@ -115,7 +115,7 @@ class StandingNode(LifecycleNode):
     def on_activate(self, state: State) -> TransitionCallbackReturn:
         try:
             feedback, age = self.feedback()
-            if age > self.tuning['sensor_timeout'] or not self.command.get_subscription_count():
+            if age < 0 or age > self.tuning['sensor_timeout'] or not self.command.get_subscription_count():
                 raise ValueError('传感器或 effort 控制器未就绪')
             if self.core.mode == 'protected' and not self.core.can_reset(feedback):
                 raise ValueError('生命周期重新激活拒绝：需先扶正、四足支撑且低速')
@@ -192,6 +192,9 @@ class StandingNode(LifecycleNode):
             if self.core.mode != 'waiting' and now == self.core.last_time:
                 self.duplicate_control_ticks += 1
                 return
+            # 传感器与 /clock 分属不同话题，短暂超前时等下一拍，不使用未来反馈；真正倒时仍交给保护。
+            if age < 0 and now >= self.core.last_time and age >= -1/self.tuning['control_rate']:
+                return
             if self.auto_activate and age <= self.tuning['sensor_timeout'] and self.command.get_subscription_count():
                 self.trigger_activate()
                 return
@@ -220,27 +223,24 @@ class StandingNode(LifecycleNode):
 def run_control_node(factory: Callable[[], StandingNode]) -> None:
     # Humble 默认信号处理异步关闭 context；控制节点改在主线程按顺序释放。
     rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
-    previous = {sig: signal.signal(sig, signal.default_int_handler)
-                for sig in (signal.SIGINT, signal.SIGTERM)}
-    node = factory()
-    executor = SingleThreadedExecutor()
-    executor.add_node(node)
-    node.trigger_configure()
-    try:
-        while rclpy.ok():
-            # 有界墙钟等待也覆盖 Gazebo 已停、/clock 不再推进的退出阶段。
-            executor.spin_once(timeout_sec=node.tuning['sensor_timeout'])
-    except (KeyboardInterrupt, ExternalShutdownException):
-        pass
-    finally:
-        if rclpy.ok():
-            node.command.publish(Float64MultiArray(data=[0.0]*25))
-        executor.shutdown()
-        node.destroy_node()
-        if rclpy.ok():
-            rclpy.shutdown()
-        for sig, handler in previous.items():
-            signal.signal(sig, handler)
+    with StopSignals() as signals:
+        node = factory()
+        executor = SingleThreadedExecutor()
+        executor.add_node(node)
+        node.trigger_configure()
+        try:
+            while rclpy.ok() and not signals.requested:
+                # 有界墙钟等待也覆盖 Gazebo 已停、/clock 不再推进的退出阶段。
+                executor.spin_once(timeout_sec=node.tuning['sensor_timeout'])
+        except (KeyboardInterrupt, ExternalShutdownException):
+            pass
+        finally:
+            if rclpy.ok():
+                node.command.publish(Float64MultiArray(data=[0.0]*25))
+            executor.shutdown()
+            node.destroy_node()
+            if rclpy.ok():
+                rclpy.shutdown()
 
 
 def main() -> None:

@@ -1,0 +1,11 @@
+{
+  "controller_and_parameters_identical_to_tested_LS25": true,
+  "archive_verified": true,
+  "archive_credential_patterns_found": false,
+  "shell_syntax_passed": true,
+  "parameter_display_passed": true,
+  "packaging_audit_tests": 2,
+  "historical_controller_tests": 246,
+  "reran_gazebo_for_packaging": false,
+  "note": "仅归档与仓库路径适配；未继续优化。现有源码两处 EOF 空白警告保留，以保持已测源码指纹。"
+}

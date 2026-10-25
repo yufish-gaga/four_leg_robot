@@ -1,0 +1,66 @@
+{
+  "version": "LS25",
+  "status": "preview_quality_goal_unmet",
+  "stable_adopted": false,
+  "summary": "当前保留 LS25 预览配置，尚未达到稳定采用标准：6 次无图形组合均通过侧摆筛选；3 次图形运行均完成路线，其中仅 1 次侧摆合格、2 次超标。更强增益、重力补偿、延长落脚及 0.04 m/s 降速均未得到可采用改善。没有宣布晃动已解决，不写 adoption.json。",
+  "identity": {
+    "matches_tested_clean_source": true,
+    "native_unchanged": true,
+    "entry_and_acceptance_source_unchanged": [
+      "gait.py",
+      "combined_core.py",
+      "combined_route.py",
+      "combined_metrics.py",
+      "stairs_check.py",
+      "slope_metrics.py",
+      "standing_core.py"
+    ],
+    "original_test_sections_unchanged": true,
+    "unit_tests": 246,
+    "unit_log": "/home/hxy/Documents/Codex/2026-10-23/ros2-ros2-ros2/outputs/lateral_stability_20261025/pytest_LS25_clean.log"
+  },
+  "headless": [
+    "/home/hxy/Documents/Codex/2026-10-23/ros2-ros2-ros2/outputs/lateral_stability_20261025/round12/fixed/LAT25_lateral_stiffness/01",
+    "/home/hxy/Documents/Codex/2026-10-23/ros2-ros2-ros2/outputs/lateral_stability_20261025/round12/fixed/LAT25_lateral_stiffness/02",
+    "/home/hxy/Documents/Codex/2026-10-23/ros2-ros2-ros2/outputs/lateral_stability_20261025/round12/fixed/LAT25_lateral_stiffness/03",
+    "/home/hxy/Documents/Codex/2026-10-23/ros2-ros2-ros2/outputs/lateral_stability_20261025/round12/fixed/LAT25_lateral_stiffness/04",
+    "/home/hxy/Documents/Codex/2026-10-23/ros2-ros2-ros2/outputs/lateral_stability_20261025/round15_final/fixed/LS25_combined/01",
+    "/home/hxy/Documents/Codex/2026-10-23/ros2-ros2-ros2/outputs/lateral_stability_20261025/round15_final/fixed/LS25_combined/02"
+  ],
+  "gui": [
+    "/home/hxy/Documents/Codex/2026-10-23/ros2-ros2-ros2/outputs/lateral_stability_20261025/gui_LS25_A",
+    "/home/hxy/Documents/Codex/2026-10-23/ros2-ros2-ros2/outputs/lateral_stability_20261025/gui_LS25_threads2_probe",
+    "/home/hxy/Documents/Codex/2026-10-23/ros2-ros2-ros2/outputs/lateral_stability_20261025/gui_LS25_threads2_repeat"
+  ],
+  "quality_limits": {
+    "maximum_roll_degrees": 2.0,
+    "maximum_lateral_tracking_error": 0.012
+  },
+  "runtime_environment": {
+    "LP_NUM_THREADS": "2"
+  },
+  "parameters": {
+    "body_kp": [
+      350.0,
+      900.0,
+      1200.0
+    ],
+    "body_kd": [
+      120.0,
+      220.0,
+      120.0
+    ],
+    "target_margin": 0.032,
+    "balance_horizon": 0.22,
+    "maximum_velocity": 0.048,
+    "centroid_feedback": true,
+    "liftoff_attitude_gate": true,
+    "continuous_support_preview": false
+  },
+  "pending_user_preference": "稳定优先允许减速，或保持速度继续改控制算法；未收到时不默认采用无收益降速档。",
+  "final_tool_snapshot": "/home/hxy/Documents/Codex/2026-10-23/ros2-ros2-ros2/outputs/lateral_stability_20261025/retained_LS25_preview_tools_final",
+  "final_tool_sha256": "/home/hxy/Documents/Codex/2026-10-23/ros2-ros2-ros2/outputs/lateral_stability_20261025/retained_LS25_preview_tools_final_sha256.json",
+  "record_count": 71,
+  "final_report_generator": "/home/hxy/Documents/Codex/2026-10-23/ros2-ros2-ros2/outputs/lateral_stability_20261025/report_generator_final.py",
+  "final_report_generator_sha256": "/home/hxy/Documents/Codex/2026-10-23/ros2-ros2-ros2/outputs/lateral_stability_20261025/report_generator_final_sha256.json"
+}

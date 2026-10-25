@@ -36,7 +36,8 @@
     - 18.0
     - 18.0
     - 25.0
-    effort_slew: 200.0
+    # 与行走配置统一快速卸载力矩，避免落地制动时旧力矩因变化率限制持续推动关节。
+    effort_slew: 5000.0
     protection_damping: 0.5
     protection_effort: 3.0
     lower:

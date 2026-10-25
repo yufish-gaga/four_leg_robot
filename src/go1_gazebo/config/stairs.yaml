@@ -1,12 +1,34 @@
 # 已知正向台阶的独立爬行参数，保持原平地和斜坡配置。
 walking_overrides:
-  # 0.032 已通过完整六级与 18 度组合复验，保留原摆腿时长和支撑保护。
-  maximum_velocity: 0.032
-  acceleration: 0.04
+  # 独立起步档：EX67 完整六级通过，节拍配套提速；须与组合入阶档分开验证。
+  maximum_velocity: 0.042
+  acceleration: 0.05
+  # 增加竖直阻尼抑制快速落脚时的接触波动，仅用于独立台阶起步。
+  body_kd: [50.0, 60.0, 120.0]
   height_rate: 0.035
   # 连续推进后缩短重心等待，保留完整摆腿和落脚停留。
-  crawl: {step_seconds: 1.52, transfer_seconds: 0.52, swing_seconds: 0.75}
+  crawl: {step_seconds: 1.158095238095238, transfer_seconds: 0.3961904761904762, swing_seconds: 0.5714285714285714}
 planning:
+  # 独立楼梯保持原速度反馈。
+  centroid_feedback: false
+  # 独立楼梯维持原起脚策略；门限只供显式开启时使用。
+  liftoff_attitude_gate: false
+  maximum_liftoff_roll: 0.02617993877991494
+  maximum_liftoff_roll_rate: 0.06
+  # 独立楼梯继续使用原支撑预览。
+  continuous_support_preview: false
+  # 缺失计划支撑时按实测支撑区恢复，支撑不足则先制动重心参考。
+  contact_aware_reference: false
+  # 只保持 IK 交接进度；支撑预览仍遵循连续接触，起脚门控不变。
+  continuous_landing_handoff: false
+  # 仅对实际缺接触的计划支撑足限速下压；零值关闭，原接触保护继续生效。
+  support_recovery_force: 0.0
+  support_recovery_rate: 60.0
+  # 独立台阶默认保持既有机身参考；与组合档分开验收。
+  continuous_surface_preview: false
+  # 独立台阶先保持原支撑 IK；补偿上限与组合场景一致并单独验收。
+  stance_height_feedback: 0.0
+  stance_height_limit: 0.015
   friction_safety_factor: 0.8
   maximum_step_height: 0.03
   # 仅扩展重复阶数，每级高度、可达落点及支撑保护保持原值。
@@ -26,8 +48,8 @@ planning:
   balance_horizon: 0.15
   shift_rate: 0.08
   # 平滑重心速度并重叠四足阶段，保留起脚余量和原摆腿时长。
-  shift_acceleration: 0.4
-  shift_filter_seconds: 0.12
+  shift_acceleration: 0.3
+  shift_filter_seconds: 0.16
   landing_stable_seconds: 0.08
   # 落脚连续支撑期间，平滑恢复支撑腿的机身位置约束。
   landing_blend_seconds: 0.20
@@ -46,9 +68,10 @@ planning:
   reset_ground_tolerance: 0.005
 test:
   # 与最终候选速度一致，完整路线及停稳仍按原门限验收。
-  velocity: 0.032
+  velocity: 0.042
   brake_distance: 0.03
-  timeout: 230.0
+  # 实际等待时限适配低于实时的本机仿真；地形任务的 240 s 仿真时限不变。
+  timeout: 900.0
   minimum_body_clearance: 0.19
   maximum_tilt: 0.30
   maximum_roll: 0.12
@@ -59,3 +82,4 @@ test:
   minimum_swing_margin: 0.0
   maximum_landing_error: 0.025
   minimum_edge_clearance: 0.04
+

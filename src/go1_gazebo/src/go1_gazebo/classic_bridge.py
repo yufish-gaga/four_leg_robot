@@ -6,6 +6,8 @@ import numpy as np
 import rclpy
 from rclpy.node import Node
 from rclpy.clock import Clock, ClockType
+from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
+from rclpy.signals import SignalHandlerOptions
 from rclpy.qos import qos_profile_sensor_data
 from gazebo_msgs.msg import ContactsState, LinkStates
 from gazebo_msgs.srv import ApplyLinkWrench, LinkRequest
@@ -18,6 +20,7 @@ from tf2_msgs.msg import TFMessage
 
 from go1_gazebo.model import configuration
 from go1_gazebo.standing_core import rotation
+from go1_gazebo.stop_signals import StopSignals
 
 
 class ClassicBridge(Node):
@@ -181,13 +184,21 @@ class ClassicBridge(Node):
 
 
 def main() -> None:
-    rclpy.init()
-    node = ClassicBridge()
-    try:
-        rclpy.spin(node)
-    except KeyboardInterrupt:
-        pass
-    finally:
-        node.destroy_node()
-        if rclpy.ok():
-            rclpy.shutdown()
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    with StopSignals() as signals:
+        node = ClassicBridge()
+        executor = SingleThreadedExecutor()
+        executor.add_node(node)
+        try:
+            # 不异步关闭 context，也不在 C++ take_message 期间抛出 KeyboardInterrupt。
+            while rclpy.ok() and not signals.requested:
+                executor.spin_once(timeout_sec=node.cfg['classic']['startup_poll_seconds'])
+        except (KeyboardInterrupt, ExternalShutdownException):
+            # ROS2 收到正常关闭请求时执行器可能先退出；只处理这两类终止，不吞运行期异常。
+            if rclpy.ok():
+                node.get_logger().info('Classic 桥接收到关闭请求，清理节点')
+        finally:
+            executor.shutdown()
+            node.destroy_node()
+            if rclpy.ok():
+                rclpy.shutdown()

@@ -1,8 +1,8 @@
 # 阶段 5：已知平地、纵向速度，爬行验证后可站稳切换对角步态。
 height: 0.29
 height_rate: 0.02
-# 第六轮真实 10 米与启停通过；与旧 0.1/0.12 秒加速时间同比例放大。
-maximum_velocity: 0.4
+# EX42/EX50 完整五米与启停通过；更快步频配套提速，加速度仍保持原值。
+maximum_velocity: 0.48
 acceleration: 0.48
 command_timeout: 0.5
 velocity_epsilon: 0.001
@@ -30,8 +30,9 @@ crawl:
   support_margin: 0.008
   transfer_timeout: 4.0
 trot:
-  period: 0.5
-  duty_factor: 0.7
+  period: 0.416667
+  # 同速同周期下，摆腿从 0.15 s 延长到 0.175 s，降低关节加速度。
+  duty_factor: 0.65
   offsets: [0.0, 0.5, 0.5, 0.0]
 test:
   command_period: 0.1
@@ -43,7 +44,7 @@ test:
   crawl_distance: 0.18
   crawl_timeout: 45.0
   # 默认平地验收直接覆盖新高速，额外 10 米记录保留在第六轮日志。
-  trot_velocity: 0.4
+  trot_velocity: 0.48
   trot_distance: 5.0
   trot_timeout: 100.0
   settle_seconds: 4.0

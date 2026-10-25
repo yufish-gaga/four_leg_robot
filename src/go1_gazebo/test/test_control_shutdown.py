@@ -19,7 +19,7 @@ def test_signal_shutdown_is_serial_and_bounded() -> None:
             patch('go1_gazebo.standing_node.rclpy.ok', return_value=True), \
             patch('go1_gazebo.standing_node.rclpy.shutdown', side_effect=lambda: order.append(('context', None))), \
             patch('go1_gazebo.standing_node.SingleThreadedExecutor', return_value=executor), \
-            patch('go1_gazebo.standing_node.signal.signal'):
+            patch('go1_gazebo.stop_signals.signal.signal'):
         run_control_node(lambda: node)
     init.assert_called_once_with(signal_handler_options=SignalHandlerOptions.NO)
     executor.spin_once.assert_called_once_with(timeout_sec=.15)

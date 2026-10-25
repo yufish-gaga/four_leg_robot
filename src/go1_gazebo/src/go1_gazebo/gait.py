@@ -41,6 +41,10 @@ class Gait:
         self.capture = np.zeros(4, dtype=bool)
         self.capture_active = np.zeros(4, dtype=bool)
         self.last_requested = False
+        # 默认保留原停车轨迹，仅由组合入阶控制器显式缩放向后落脚距离。
+        self.stop_retraction_scale = 1.0
+        # 正向停车只用于已知平坦入阶平台；普通停车继续保留原零速整理流程。
+        self.forward_stop = False
 
     def switch(self, trot: bool) -> None:
         if self.state != 'standing' or np.any(self.active):
@@ -50,6 +54,10 @@ class Gait:
         self.scheduled[:] = False
 
     def capture_stop(self, requested: bool) -> bool:
+        if self.forward_stop:
+            self.capture[:] = self.capture_active[:] = False
+            self.last_requested = requested
+            return False
         if self.kind == 'trot':
             if requested:
                 self.capture[:] = self.capture_active[:] = False
@@ -133,12 +141,21 @@ class Gait:
         self.state = ('walking' if abs(speed-desired) < self.cfg['velocity_epsilon'] else 'starting') if requested else 'stopping'
         scheduled, duration = self.schedule(dt, moving, position, actual_feet)
         for leg in range(4):
-            if moving and scheduled[leg] and not self.scheduled[leg] and not self.active[leg]:
+            # 正向停车不为空踩、后收再新增摆腿；已经抬起的脚仍走完连续轨迹。
+            forward_target = self.landing(leg, position, speed, measured_speed) if self.forward_stop else None
+            advance = (float((forward_target-actual_feet[leg])@self.heading[:, 0])
+                       if forward_target is not None else 1.)
+            if moving and advance > 0. and scheduled[leg] and not self.scheduled[leg] and not self.active[leg]:
                 self.active[leg] = True
                 self.has_swung[leg] = True
                 self.capture_active[leg] = self.capture[leg] and abs(speed) <= self.cfg['velocity_epsilon']
                 self.starts[leg] = actual_feet[leg]
-                self.ends[leg] = self.landing(leg, position, speed, measured_speed)
+                self.ends[leg] = forward_target if forward_target is not None else self.landing(leg, position, speed, measured_speed)
+                # 在完整地形落脚计算后处理，保留纵向以外的落脚坐标与在途轨迹连续性。
+                if self.kind == 'trot' and not requested:
+                    retreat = min(float((self.ends[leg]-self.starts[leg])@self.heading[:, 0]), 0.)
+                    scale = 0. if self.forward_stop else self.stop_retraction_scale
+                    self.ends[leg] -= self.heading[:, 0]*retreat*(1.-scale)
                 self.lifted[leg], self.durations[leg] = now, duration
             if self.active[leg]:
                 phase = float(np.clip((now-self.lifted[leg])/self.durations[leg], 0, 1))

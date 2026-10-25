@@ -47,10 +47,24 @@ class StairsNode(SlopeNode):
         # 固定遥测字段使从起立到失败的 CSV 保持同一结构。
         values.update(com=self.core.com.tolist(), stairs_stage=gait.stage if gait else 'rising',
             stairs_leg=gait.leg if gait else -1, support_margin=gait.margin if gait else 0.,
+            # 区分新足自身承重计时与四足稳定计时，便于定位落脚等待。
+            touchdown_stable=gait.touchdown_stable if gait else 0.,
+            landing_stable=gait.landing_stable if gait else 0.,
             event_id=gait.event_id if gait else 0, stair_event=json.dumps(gait.event if gait else {}),
             lifts=gait.lift_count if gait else 0, touchdowns=gait.touchdown_count if gait else 0,
             early_touchdowns=gait.early_count if gait else 0, collision_count=len(self.collision_events),
             collision_events=json.dumps(self.collision_events))
+        # 记录恢复压力指令，接触反馈仍来自原传感器；不能把指令当实测承重。
+        values['landing_blend_elapsed'] = getattr(gait, 'landing_blend_elapsed', 0.)
+        values['support_preview_fraction'] = getattr(gait, 'support_preview_fraction', 0.)
+        # 起脚姿态门控与实测角速度分别记录，不把门控状态冒充传感器反馈。
+        values['liftoff_attitude_ready'] = getattr(gait, 'liftoff_attitude_ready', True)
+        values['body_roll_rate'] = getattr(gait, 'body_roll_rate', 0.)
+        velocity = getattr(self.core, 'com_velocity', None)
+        values['centroid_velocity'] = velocity.tolist() if velocity is not None else []
+        values['recovering_support'] = getattr(gait, 'recovering_support', False)
+        recovery = getattr(self.core, 'recovery_forces', None)
+        values['recovery_force_reference'] = recovery.tolist() if recovery is not None else [0.]*4
         return values
 
 

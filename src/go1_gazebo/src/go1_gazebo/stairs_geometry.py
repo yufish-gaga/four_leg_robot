@@ -171,6 +171,18 @@ class MassModel:
             if inertial is not None:
                 xyz, _ = transform_origin(inertial.find('origin'))
                 self.masses.append((link.get('name'), float(inertial.find('mass').get('value')), xyz))
+        # 缓存关节影响的后代质量，用解析雅可比求重心速度，避免控制周期内数值差分。
+        self.joint_map = {joint[0]: joint for joint in self.joints}
+        parents = {joint[2]: joint for joint in self.joints}
+        ancestors = []
+        for name, _, _ in self.masses:
+            path = set()
+            while name in parents:
+                joint = parents[name];path.add(joint[0]);name = joint[1]
+            ancestors.append(path)
+        self.descendant_weights = np.array([[mass if joint in path else 0.
+            for (_, mass, _), path in zip(self.masses, ancestors)] for joint in self.names])
+        self.total_mass = sum(mass for _, mass, _ in self.masses)
 
     def center(self, q: Vector) -> Vector:
         poses = {'base': (np.zeros(3), np.eye(3))}
@@ -190,4 +202,18 @@ class MassModel:
                 poses[child] = (p+r@xyz, r@rotation@motion)
                 pending.remove(joint)
         total = sum(m for _, m, _ in self.masses)
+        self.poses = poses
         return sum(m*(poses[name][0]+poses[name][1]@xyz) for name, m, xyz in self.masses)/total
+
+    def center_state(self, q: Vector, dq: Vector) -> tuple[Vector, Vector]:
+        center = self.center(q)
+        points = np.array([self.poses[name][0]+self.poses[name][1]@xyz for name, _, xyz in self.masses])
+        axes, origins = [], []
+        for name in self.names:
+            _, parent, _, xyz, rotation, axis = self.joint_map[name]
+            p, r = self.poses[parent]
+            axes.append(r@rotation@axis);origins.append(p+r@xyz)
+        # 每个转动关节对所有后代质量点的速度贡献为 axis × lever，再按总质量归一。
+        offsets = self.descendant_weights@points-self.descendant_weights.sum(axis=1)[:, None]*origins
+        jacobian = np.cross(axes, offsets)/self.total_mass
+        return center, np.asarray(dq)@jacobian

@@ -1,12 +1,20 @@
 # 阶段九单次连续任务；速度、支撑确认与过渡门限全部集中配置。
 route:
-  # 复用已验证平地速度；坡前、步态交接与终点均按实际制动条件限速。
-  flat_velocity: 0.4
+  # EX68 完整路线通过；短平地仍按实际加速与制动距离限速，不承诺达到上限。
+  flat_velocity: 0.44
   platform_velocity: 0.4
-  # 0.24 独立坡面通过但连续任务后续台阶失去支撑，组合采用完整路线验证的 0.16。
-  slope_velocity: 0.16
-  # 与独立六级台阶统一使用已通过的速度，保留完整重心转移和原承重分配。
-  stairs_velocity: 0.032
+  # 与 EX68 完整路线采用相同坡面速度和步频，独立坡面另有重复验证。
+  slope_velocity: 0.20
+  # CQ01 约束力分配档保留 PS151 速度，首阶前仍按原低速入阶参数接近。
+  stairs_velocity: 0.048
+  # 关闭正向停车时保留原半幅后收；正向停车启用后不再新增后收整理步。
+  entry_stop_retraction_scale: 0.5
+  # EN42 完整路线通过：完成在途摆腿后直接四足稳定，不额外安排零速整理步。
+  entry_forward_stop: true
+  # 首阶前用爬行接近速度减少换腿等待的惯性；进入楼梯后恢复楼梯速度。
+  entry_crawl_velocity: 0.025
+  # 只向前消除制动位置参考滞后，保持位置参考每帧连续。
+  entry_reference_rate: 0.04
   slope_entry_lead: 0.35
   platform_entry_offset: 0.30
   switch_from_ramp_end: 0.65
@@ -21,8 +29,9 @@ route:
   goal_brake_distance: 0.03
 test:
   # 启动请求须覆盖最高路线速度，各区域仍独立限速。
-  velocity: 0.4
-  timeout: 360.0
+  velocity: 0.44
+  # 实际等待时限适配本机负载；组合地形任务仍受 360 s 仿真时限约束。
+  timeout: 1200.0
   transition_maximum_body_jump: 0.005
   transition_maximum_foot_jump: 0.000001
   minimum_region_samples: 5
