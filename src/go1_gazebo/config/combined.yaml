@@ -25,6 +25,11 @@ route:
   anchor_alignment_rate: 0.04
   anchor_alignment_tolerance: 0.002
   stable_seconds: 1.0
+  # 出阶交接只在低速、姿态平稳且双套足端已清空棱边时保留当前速度。
+  exit_handoff_max_speed: 0.075
+  exit_handoff_max_tilt: 0.10
+  exit_handoff_max_roll_rate: 0.10
+  exit_centering_rate: 0.055
   transfer_timeout: 12.0
   goal_brake_distance: 0.03
 test:

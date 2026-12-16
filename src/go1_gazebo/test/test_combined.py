@@ -242,3 +242,46 @@ def test_handoff_converts_com_reference_without_moving_body_or_feet() -> None:
     assert c.path[:2] == pytest.approx(before)
     assert c.gait.feet == pytest.approx(feet) and c.target == pytest.approx(target)
     assert c.gait.home == pytest.approx(home)
+
+
+def test_rolling_exit_preserves_speed_only_on_cleared_platform() -> None:
+    c = core()
+    r = c.route
+    x = r.steps[-1]['x1'] + .36
+    pos = np.array([x, 0., 1.09])
+    feet = pos + np.array([[.2,-.13,-.29], [.2,.13,-.29], [-.2,-.13,-.29], [-.2,.13,-.29]])
+    velocity = np.array([.04, 0., 0.])
+    r.change('stairs', 0., pos)
+    # 摆腿仍在进行时，路线保持楼梯控制的制动请求。
+    assert r.update(.1, pos, velocity, np.ones(4), feet, False, True) == (0., None)
+    assert r.stage == 'exit_brake'
+    for actual, contacts, speed in ((feet, [1.,1.,1.,0.], .04),
+                                     (feet, [1.,1.,1.,1.], .2)):
+        vel = np.array([speed, 0., 0.])
+        assert r.update(.2, pos, vel, np.asarray(contacts), actual, False, True,
+                        rolling_exit_speed=.04) == (0., None)
+    unsafe = feet.copy()
+    unsafe[-1, 0] = r.steps[-1]['x1']
+    assert r.update(.3, pos, velocity, np.ones(4), unsafe, False, True,
+                    rolling_exit_speed=.04) == (0., None)
+    limit, kind = r.update(.4, pos, velocity, np.ones(4), feet, False, True, rolling_exit_speed=.04)
+    assert kind == 'trot' and r.stage == 'finish' and limit > .04
+
+
+def test_rolling_exit_waits_for_landing_and_starts_from_current_reference() -> None:
+    c = core()
+    s = state(c, c.route.steps[-1]['x1']+.42)
+    c.start(s, 0.)
+    c.initialize_gait(s, 0.)
+    c.handoff('crawl', s, 1.)
+    c.speed = .03
+    c.gait.feet = c.world_feet(s)
+    # 尚未完成末腿承重交接时，即使给出楼梯速度也不能切换。
+    assert c.rolling_exit_speed(s) is None
+    c.gait.landing_stable = c.gait.planning['landing_blend_seconds']
+    assert c.rolling_exit_speed(s) == pytest.approx(.03)
+    feet, reference = c.gait.feet.copy(), c.anchor.copy()
+    c.handoff('trot', s, 2., rolling=True)
+    assert c.gait.kind == 'trot' and c.speed == pytest.approx(.03)
+    assert c.gait.feet == pytest.approx(feet)
+    assert c.path[:2] == pytest.approx(reference[:2])

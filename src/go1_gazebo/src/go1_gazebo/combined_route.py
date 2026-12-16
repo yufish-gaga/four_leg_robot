@@ -69,26 +69,49 @@ class CombinedRoute:
         elif self.stage == 'finish' and x >= self.data['finish'][0]-c['goal_brake_distance']:
             self.change('goal_brake', now, position)
 
+    def moving_speed(self, position: Vector) -> float:
+        c = self.cfg
+        # 平台与坡面分别限速；停步整理足型完成后才允许切到台阶。
+        speed = (c['stairs_velocity'] if self.stage in ('crawl', 'stairs') else
+                 c['slope_velocity'] if self.stage == 'slope' else
+                 c['platform_velocity'] if self.stage == 'platform' else c['flat_velocity'])
+        # 首阶前必须反复建立三足支撑；提前限制实际接近速度，避免等支撑时冲过再拉回。
+        if self.stage == 'crawl':
+            speed = min(speed, c['entry_crawl_velocity'])
+        if self.stage == 'flat':
+            distance = max(self.ramp['x0']-c['slope_entry_lead']-position[0], 0.)
+            speed = min(speed, float(np.sqrt(c['slope_velocity']**2+2*self.acceleration*distance)))
+        if self.stage == 'finish':
+            # 出阶后按剩余终点距离恢复高速，同时保留同一制动加速度。
+            distance = max(self.data['finish'][0]-c['goal_brake_distance']-position[0], 0.)
+            speed = min(speed, self.finish_velocity, float(np.sqrt(2*self.acceleration*distance)))
+        return speed
+
+    def finish_handoff(self, now: float, position: Vector, speed: float = 0.) -> tuple[float, str]:
+        # 终点仍保留制动距离和完整一步预算；已有前进速度可用于起步。
+        distance = max(self.data['finish'][0]-self.cfg['goal_brake_distance']-position[0], 0.)
+        at = self.acceleration*self.period
+        self.finish_velocity = min(self.cfg['flat_velocity'],
+            (np.sqrt(at*at+4*self.acceleration*distance+2*speed**2)-at)/2)
+        self.change('finish', now, position)
+        return self.finish_velocity, 'trot'
+
+    def exit_platform_ready(self, feet: Vector) -> bool:
+        return bool(np.min(feet[:, 0]) > self.steps[-1]['x1']+self.cfg['flat_foot_margin'])
+
     def update(self, now: float, position: Vector, velocity: Vector, contacts: Vector,
-               feet: Vector, quiet_gait: bool, enabled: bool) -> tuple[float, str | None]:
+               feet: Vector, quiet_gait: bool, enabled: bool, *,
+               rolling_exit_speed: float | None = None) -> tuple[float, str | None]:
         self.moving_stage(now, position, feet)
         c = self.cfg
         if self.stage not in ('ready', 'transfer_brake', 'exit_brake', 'goal_brake', 'finished'):
-            # 平台与坡面分别限速；停步整理足型完成后才允许切到台阶。
-            speed = (c['stairs_velocity'] if self.stage in ('crawl', 'stairs') else
-                     c['slope_velocity'] if self.stage == 'slope' else
-                     c['platform_velocity'] if self.stage == 'platform' else c['flat_velocity'])
-            # 首阶前必须反复建立三足支撑；提前限制实际接近速度，避免等支撑时冲过再拉回。
-            if self.stage == 'crawl':
-                speed = min(speed, c['entry_crawl_velocity'])
-            if self.stage == 'flat':
-                distance = max(self.ramp['x0']-c['slope_entry_lead']-position[0], 0.)
-                speed = min(speed, float(np.sqrt(c['slope_velocity']**2+2*self.acceleration*distance)))
-            if self.stage == 'finish':
-                # 出阶后按剩余终点距离恢复高速，同时保留同一制动加速度。
-                distance = max(self.data['finish'][0]-c['goal_brake_distance']-position[0], 0.)
-                speed = min(speed, self.finish_velocity, float(np.sqrt(2*self.acceleration*distance)))
-            return speed, None
+            return self.moving_speed(position), None
+        # 末腿交接完成后，可用当前低速切换；任何条件缺失均继续原制动交接。
+        if (self.stage == 'exit_brake' and enabled and rolling_exit_speed is not None
+                and 0. < rolling_exit_speed <= c['stairs_velocity']
+                and np.all(contacts) and self.exit_platform_ready(feet)
+                and np.linalg.norm(velocity) <= c['exit_handoff_max_speed']):
+            return self.finish_handoff(now, position, rolling_exit_speed)
         stable = quiet_gait and np.all(contacts) and np.linalg.norm(velocity) < c['stable_velocity']
         if self.stage == 'transfer_brake':
             stable = stable and np.min(feet[:, 0]) > self.ramp['x1']+c['flat_foot_margin']
@@ -96,7 +119,7 @@ class CombinedRoute:
             if now-self.entered > c['transfer_timeout']:
                 raise ValueError('combined_transfer_timeout')
         if self.stage == 'exit_brake':
-            stable = stable and np.min(feet[:, 0]) > self.steps[-1]['x1']+c['flat_foot_margin']
+            stable = stable and self.exit_platform_ready(feet)
             if now-self.entered > c['transfer_timeout']:
                 raise ValueError('combined_exit_timeout')
         self.stable_since = (self.stable_since if self.stable_since is not None else now) if stable else None
@@ -108,12 +131,7 @@ class CombinedRoute:
                 self.change('crawl', now, position)
                 return c['stairs_velocity'], 'crawl'
             if self.stage == 'exit_brake' and enabled:
-                # 短终点平台须留出加减速和一个完整步态周期，不能只冲高速度再急停。
-                distance = max(self.data['finish'][0]-c['goal_brake_distance']-position[0], 0.)
-                at = self.acceleration*self.period
-                self.finish_velocity = min(c['flat_velocity'], (np.sqrt(at*at+4*self.acceleration*distance)-at)/2)
-                self.change('finish', now, position)
-                return self.finish_velocity, 'trot'
+                return self.finish_handoff(now, position)
             if self.stage == 'goal_brake':
                 self.change('finished', now, position)
         return 0., None
