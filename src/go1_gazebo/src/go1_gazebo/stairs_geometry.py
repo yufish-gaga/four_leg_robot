@@ -183,27 +183,42 @@ class MassModel:
         self.descendant_weights = np.array([[mass if joint in path else 0.
             for (_, mass, _), path in zip(self.masses, ancestors)] for joint in self.names])
         self.total_mass = sum(mass for _, mass, _ in self.masses)
+        self.pose_plan = self.compile_pose_plan()
 
-    def center(self, q: Vector) -> Vector:
-        poses = {'base': (np.zeros(3), np.eye(3))}
-        values = dict(zip(self.names, q))
+    def compile_pose_plan(self) -> list[tuple[Any, ...]]:
+        # URDF 拓扑与旋转轴固定，初始化时一次排序和构造 Rodrigues 矩阵。
+        known = {'base'}
         pending = self.joints.copy()
-        # 固定转子也计入质量；URDF 文件顺序不作为拓扑顺序假设。
+        indices = {name: i for i, name in enumerate(self.names)}
+        plan = []
         while pending:
-            ready = [j for j in pending if j[1] in poses]
+            ready = [joint for joint in pending if joint[1] in known]
             if not ready:
                 raise ValueError('URDF mass tree is disconnected')
             for joint in ready:
                 name, parent, child, xyz, rotation, axis = joint
-                p, r = poses[parent]
-                angle = values.get(name, 0.)
-                cross = np.array([[0., -axis[2], axis[1]], [axis[2], 0., -axis[0]], [-axis[1], axis[0], 0.]])
-                motion = np.eye(3)+np.sin(angle)*cross+(1-np.cos(angle))*(cross@cross)
-                poses[child] = (p+r@xyz, r@rotation@motion)
+                a, b, c = axis
+                cross = np.array([[0., -c, b], [c, 0., -a], [-b, a, 0.]])
+                plan.append((parent, child, xyz, rotation, indices.get(name), cross, cross@cross))
+                known.add(child)
                 pending.remove(joint)
-        total = sum(m for _, m, _ in self.masses)
+        return plan
+
+    def center(self, q: Vector) -> Vector:
+        poses = {'base': (np.zeros(3), np.eye(3))}
+        # 零角固定关节直接使用已解析旋转，转子位置与质量仍全部计入。
+        identity = np.eye(3)
+        for parent, child, xyz, rotation, index, cross, squared in self.pose_plan:
+            p, r = poses[parent]
+            relative = rotation
+            if index is not None:
+                angle = q[index]
+                motion = identity+np.sin(angle)*cross+(1-np.cos(angle))*squared
+                poses[child] = (p+r@xyz, r@rotation@motion)
+            else:
+                poses[child] = (p+r@xyz, r@relative)
         self.poses = poses
-        return sum(m*(poses[name][0]+poses[name][1]@xyz) for name, m, xyz in self.masses)/total
+        return sum(m*(poses[name][0]+poses[name][1]@xyz) for name, m, xyz in self.masses)/self.total_mass
 
     def center_state(self, q: Vector, dq: Vector) -> tuple[Vector, Vector]:
         center = self.center(q)

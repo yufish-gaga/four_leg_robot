@@ -25,8 +25,8 @@ planning:
   liftoff_attitude_gate: true
   maximum_liftoff_roll: 0.02617993877991494
   maximum_liftoff_roll_rate: 0.06
-  # OS38 提速预览暂时关闭，优先验证侧摆稳定性。
-  continuous_support_preview: false
+  # 四足仍接地时平滑过渡到下一支撑目标，起脚及落脚保护继续生效。
+  continuous_support_preview: true
   # 缺失计划支撑时按实测支撑区恢复，支撑不足则先制动重心参考。
   contact_aware_reference: true
   # 只保持 IK 交接进度；支撑预览仍遵循连续接触，起脚门控不变。

@@ -104,7 +104,6 @@ class CombinedCore(StairsCore):
         self.alignment_remaining = float(np.max(np.linalg.norm(error-delta, axis=1)))
 
     def motion_references(self, state: Feedback, now: float, dt: float) -> None:
-        self.com = state.position+state.rotation@self.mass_model.center(state.q)
         enabled = self.commanded > self.walking['velocity_epsilon'] and now-self.command_stamp <= self.walking['command_timeout']
         quiet = self.gait.state == 'standing' and not np.any(self.gait.active) and abs(self.speed) <= self.walking['velocity_epsilon']
         if self.route.stage in ('transfer_brake', 'exit_brake') and quiet and np.all(state.contacts):
@@ -132,6 +131,8 @@ class CombinedCore(StairsCore):
             if isinstance(self.gait, StairsGait):
                 StairsCore.motion_references(self, state, now, dt)
             else:
+                # 楼梯控制本身已经更新重心，组合路线只在普通地形补算遥测。
+                self.com = state.position+state.rotation@self.mass_model.center(state.q)
                 SlopeCore.motion_references(self, state, now, dt)
         finally:
             self.commanded = commanded

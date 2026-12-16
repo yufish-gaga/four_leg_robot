@@ -4,7 +4,7 @@ set -euo pipefail
 smooth_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 smooth_workspace="$(cd -- "$smooth_dir/../.." && pwd)"
 smooth_results="$smooth_workspace/smooth_results"
-mkdir -p "$smooth_results/runtime_home"
+mkdir -p "$smooth_results/runtime_home"/{tmp,cache,config,data,state}
 smooth_kind="${1:-flat}"
 smooth_finish() {
   local smooth_status=$?
@@ -58,7 +58,9 @@ env -i HOME="$smooth_results/runtime_home" USER="${USER:-$(id -un)}" \
   PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
   LANG="${LANG:-C.UTF-8}" DISPLAY="${DISPLAY:-:0}" XAUTHORITY="${XAUTHORITY:-}" \
   XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-}" \
-  OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+  TMPDIR="$smooth_results/runtime_home/tmp" XDG_CACHE_HOME="$smooth_results/runtime_home/cache" \
+  XDG_CONFIG_HOME="$smooth_results/runtime_home/config" XDG_DATA_HOME="$smooth_results/runtime_home/data" \
+  XDG_STATE_HOME="$smooth_results/runtime_home/state" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
   bash --noprofile --norc -c '
     set -eo pipefail
     source "$1/smooth_env.sh"

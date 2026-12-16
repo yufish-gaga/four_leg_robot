@@ -1,0 +1,97 @@
+{
+  "source": "Gazebo Classic 11 / DART",
+  "selected": "continuous_support_preview",
+  "scenario": {
+    "ramp_degrees": 18,
+    "steps": 6,
+    "rise_m": 0.03
+  },
+  "stairs_interval_m": [
+    4.402113032590307,
+    6.452113032590307
+  ],
+  "limits": {
+    "maximum_roll_degrees": 2,
+    "maximum_lateral_tracking_mm": 12
+  },
+  "trials": {
+    "ls25_headless": {
+      "passed": true,
+      "checks": 23,
+      "stairs_seconds": 51.132453684531434,
+      "approach_rebound_mm": 3.359487351720425,
+      "maximum_roll_deg": 1.2875571532109682,
+      "lateral_tracking_mm": 9.793414045135972,
+      "stair_low_speed_percent": 11.031664964249234,
+      "old_contact_missing_seconds": 0.0,
+      "quality_passed": true
+    },
+    "support_headless_1": {
+      "passed": true,
+      "checks": 23,
+      "stairs_seconds": 49.13045069467705,
+      "approach_rebound_mm": 3.399637819528678,
+      "maximum_roll_deg": 1.2298420598479372,
+      "lateral_tracking_mm": 9.004617928334044,
+      "stair_low_speed_percent": 7.747196738022426,
+      "old_contact_missing_seconds": 0.0,
+      "quality_passed": true
+    },
+    "support_headless_2": {
+      "passed": true,
+      "checks": 23,
+      "stairs_seconds": 49.444185233488376,
+      "approach_rebound_mm": 3.3559360787194237,
+      "maximum_roll_deg": 1.293813455162534,
+      "lateral_tracking_mm": 9.930663268776312,
+      "stair_low_speed_percent": 8.755060728744938,
+      "old_contact_missing_seconds": 0.0,
+      "quality_passed": true
+    },
+    "support_headless_3": {
+      "passed": true,
+      "checks": 23,
+      "stairs_seconds": 49.318231421834426,
+      "approach_rebound_mm": 3.3255525372073436,
+      "maximum_roll_deg": 1.2283176221938512,
+      "lateral_tracking_mm": 8.730779652345776,
+      "stair_low_speed_percent": 8.559919436052366,
+      "old_contact_missing_seconds": 0.0,
+      "quality_passed": true
+    },
+    "support_gui": {
+      "passed": true,
+      "checks": 23,
+      "stairs_seconds": 49.68091100094385,
+      "approach_rebound_mm": 2.774507199150733,
+      "maximum_roll_deg": 1.2365556474953843,
+      "lateral_tracking_mm": 9.792947541909584,
+      "stair_low_speed_percent": 8.006535947712418,
+      "old_contact_missing_seconds": 0.0,
+      "quality_passed": true
+    },
+    "combined_propulsion_headless": {
+      "passed": true,
+      "checks": 23,
+      "stairs_seconds": 48.61254060018659,
+      "approach_rebound_mm": 1.792879781834067,
+      "maximum_roll_deg": 0.7573548199386603,
+      "lateral_tracking_mm": 9.067933170937529,
+      "stair_low_speed_percent": 7.9,
+      "old_contact_missing_seconds": 0.0,
+      "quality_passed": true
+    },
+    "speed_050_headless": {
+      "passed": true,
+      "checks": 23,
+      "stairs_seconds": 48.811280368739595,
+      "approach_rebound_mm": 3.385412178888103,
+      "maximum_roll_deg": 3.535504834766592,
+      "lateral_tracking_mm": 18.861831060058424,
+      "stair_low_speed_percent": 8.370702541106128,
+      "old_contact_missing_seconds": 0.779999999999994,
+      "quality_passed": false
+    }
+  },
+  "real_robot_validated": false
+}
