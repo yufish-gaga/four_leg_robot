@@ -49,6 +49,7 @@ class CombinedCore(StairsCore):
         self.alignment_distance = 0.
         self.alignment_remaining = 0.
         self.trot_home = np.zeros((4, 3))
+        self.exit_center: np.ndarray | None = None
 
     def start(self, state: Feedback, now: float) -> None:
         # 起点安全复位仍从平地速度包络开始，不沿用上一次任务的爬行参数。
@@ -56,18 +57,22 @@ class CombinedCore(StairsCore):
         SlopeCore.start(self, state, now)
         self.route = CombinedRoute(self.terrain, self.combined_tuning['route'], self.flat_walking)
         self.handoffs = []
+        self.exit_center = None
         self.alignment_distance = self.alignment_remaining = 0.
         self.activations += 1
 
     def initialize_gait(self, state: Feedback, now: float) -> None:
         SlopeCore.initialize_gait(self, state, now)
 
-    def handoff(self, kind: str, state: Feedback, now: float) -> None:
+    def handoff(self, kind: str, state: Feedback, now: float, rolling: bool = False) -> None:
         old_feet = self.gait.feet.copy()
         before = np.r_[self.anchor[:2], self.height_reference]
         if kind == 'trot':
             if isinstance(self.gait, StairsGait):
                 # 台阶的 path 指向质量重心；恢复对角步态前转换回同一机身参考，足端不动。
+                if rolling:
+                    # 用楼梯路线的横向中心逐步消除最后一次换重心留下的偏移。
+                    self.exit_center = self.path[:2].copy()
                 self.path[:2] = before[:2]
                 self.walking = self.flat_walking
                 self.gait = SlopeGait(self.walking, old_feet, self.path, self.heading, now, self.terrain)
@@ -84,7 +89,10 @@ class CombinedCore(StairsCore):
             if self.combined_tuning['route']['entry_stop_retraction_scale'] < 1.0:
                 self.gait.home = self.trot_home.copy()
             self.gait.shift = before[:2]-self.path[:2]+(state.rotation@self.mass_model.center(state.q))[:2]
-        self.handoffs.append(dict(time=now, kind=kind, position=state.position.tolist(),
+        self.handoffs.append(dict(time=now, kind=kind, rolling_exit=rolling,
+            position=state.position.tolist(), rear_foot_x=float(np.min(self.world_feet(state)[:, 0])),
+            tilt=state.tilt, roll_rate=float(self.heading[:, 0]@(state.rotation@state.omega)),
+            landing_complete=not rolling or self.route.exit_platform_ready(old_feet),
             contacts=state.contacts.tolist(), measured_speed=float(np.linalg.norm(state.velocity)),
             filtered_speed=self.speed, planned_contacts=(~self.gait.active).astype(int).tolist(),
             foot_reference_jump=float(np.max(np.linalg.norm(self.gait.feet-old_feet, axis=1))),
@@ -103,16 +111,42 @@ class CombinedCore(StairsCore):
         self.alignment_distance += float(np.linalg.norm(translation))
         self.alignment_remaining = float(np.max(np.linalg.norm(error-delta, axis=1)))
 
+    def rolling_exit_speed(self, state: Feedback) -> float | None:
+        gait, c = self.gait, self.route.cfg
+        # transfer 只会在末腿完成四足确认和承重交接后进入。留在 settle 则继续楼梯控制。
+        if (not isinstance(gait, StairsGait) or gait.stage != 'transfer' or np.any(gait.active)
+                or gait.recovering_support or self.speed <= self.walking['velocity_epsilon']
+                or gait.landing_stable < max(gait.planning['landing_stable_seconds'],
+                                             gait.planning['landing_blend_seconds'])
+                or not self.route.exit_platform_ready(gait.feet)):
+            return None
+        roll_rate = abs(float(self.heading[:, 0]@(state.rotation@state.omega)))
+        if state.tilt > c['exit_handoff_max_tilt'] or roll_rate > c['exit_handoff_max_roll_rate']:
+            return None
+        return self.speed
+
+    def center_exit_path(self, dt: float) -> None:
+        if self.exit_center is not None and self.route.stage in ('finish', 'goal_brake'):
+            # 仅消除横向偏移，纵向继续按对角步态的限加速度参考前进。
+            lateral = self.heading[:2, 1]
+            delta = float((self.exit_center-self.path[:2])@lateral)
+            bound = self.route.cfg['exit_centering_rate']*dt
+            self.path[:2] += lateral*float(np.clip(delta, -bound, bound))
+
     def motion_references(self, state: Feedback, now: float, dt: float) -> None:
         enabled = self.commanded > self.walking['velocity_epsilon'] and now-self.command_stamp <= self.walking['command_timeout']
         quiet = self.gait.state == 'standing' and not np.any(self.gait.active) and abs(self.speed) <= self.walking['velocity_epsilon']
         if self.route.stage in ('transfer_brake', 'exit_brake') and quiet and np.all(state.contacts):
             self.align_support(state, dt)
             quiet = self.alignment_remaining <= self.combined_tuning['route']['anchor_alignment_tolerance']
+        rolling_speed = (self.rolling_exit_speed(state)
+                         if self.route.stage in ('stairs', 'exit_brake') else None)
         limit, kind = self.route.update(now, state.position, state.velocity, state.contacts,
-            self.world_feet(state), quiet, enabled)
+            self.world_feet(state), quiet, enabled, rolling_exit_speed=rolling_speed)
         if kind is not None:
-            self.handoff(kind, state, now)
+            rolling = kind == 'trot' and self.route.stage == 'finish' and rolling_speed is not None
+            self.handoff(kind, state, now, rolling)
+        self.center_exit_path(dt)
         if not isinstance(self.gait, StairsGait):
             # 只更换速度包络；相位、在途摆腿及世界足端保持连续。
             self.walking = self.flat_walking if self.route.stage in ('ready', 'flat', 'platform', 'transfer_brake', 'finish', 'goal_brake', 'finished') else self.slope_walking
