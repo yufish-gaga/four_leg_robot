@@ -51,13 +51,13 @@ planning:
   advance_fraction: 0.4
   # 为实测摆腿期间亚毫米级越线增加规划余量，验收门限保持原值。
   support_margin: 0.018
-  target_margin: 0.032
+  target_margin: 0.030
   maximum_lateral_shift: 0.095
   support_stable_seconds: 0.05
   balance_horizon: 0.22
-  shift_rate: 0.1
-  shift_acceleration: 0.3
-  shift_filter_seconds: 0.16
+  shift_rate: 0.12
+  shift_acceleration: 0.4
+  shift_filter_seconds: 0.14
   landing_stable_seconds: 0.08
   landing_blend_seconds: 0.12
   settling_descent_rate: 0.02

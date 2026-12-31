@@ -1,9 +1,9 @@
 # 阶段 5：已知平地、纵向速度，爬行验证后可站稳切换对角步态。
 height: 0.29
 height_rate: 0.02
-# EX42/EX50 完整五米与启停通过；更快步频配套提速，加速度仍保持原值。
-maximum_velocity: 0.48
-acceleration: 0.48
+# 0.50 档三次完整五米与启停通过；加速度按同到速时间配套，原验收门限不变。
+maximum_velocity: 0.50
+acceleration: 0.50
 command_timeout: 0.5
 velocity_epsilon: 0.001
 gait_switch_speed: 0.025
@@ -44,7 +44,7 @@ test:
   crawl_distance: 0.18
   crawl_timeout: 45.0
   # 默认平地验收直接覆盖新高速，额外 10 米记录保留在第六轮日志。
-  trot_velocity: 0.48
+  trot_velocity: 0.50
   trot_distance: 5.0
   trot_timeout: 100.0
   settle_seconds: 4.0
